@@ -9,6 +9,8 @@
   "scripts": {
     "mcp": "node mcp/server.mjs",
     "test:mcp": "node mcp/test.mjs",
+    "test:worker": "node worker/test.mjs",
+    "dev:worker": "node tests/worker-server.mjs 8787",
     "build:mcpb": "sh mcp/build-mcpb.sh"
   },
   "license": "MIT",

@@ -3,14 +3,16 @@
 // the tools only write links, and the person's browser builds the diagram when the link is opened.
 
 export const APP_URL = 'https://canvy.thasala.dev/app/';
-export const SERVER_INFO = { name: 'canvy', title: 'Canvy diagrams', version: '1.0.0' };
+export const SERVER_INFO = { name: 'canvy', title: 'Canvy diagrams', version: '1.1.0' };
 export const PROTOCOL_VERSIONS = ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const STYLES = ['pencil', 'chalk', 'marker', 'blueprint', 'ink', 'neon'];
 const MAX_DIAGRAM = 8000;
+export const DIAGRAM_HEADERS = /^\s*(sequenceDiagram|stateDiagram(-v2)?|mindmap|erDiagram|classDiagram(-v2)?|timeline|gantt|kanban|quadrantChart)\b/i;
 
 export const INSTRUCTIONS = `Canvy turns a short text description into an editable hand-drawn diagram (Thai and English).
 Call create_diagram with the diagram written in Canvy syntax or Mermaid flowchart syntax, then give the person the edit link.
-Call get_canvy_syntax first if you are unsure of the syntax.`;
+Call get_canvy_syntax first if you are unsure of the syntax.
+Besides flowcharts it draws sequence, state, mind map, ER, class, timeline, gantt, kanban and quadrant diagrams (Mermaid syntax).`;
 
 export const SYNTAX = `# Canvy syntax
 
@@ -36,6 +38,21 @@ Mermaid also works:
     A[Lamp doesn't work] --> B{Plugged in?}
     B -- No --> C[Plug in lamp]
 
+# Other diagram types (Mermaid syntax, first line names the type)
+
+sequenceDiagram            participant A as Alice / actor U, then  A->>B: text  B-->>A: reply  (-->> dashed)
+                           Note right of A: text   loop/alt/else/opt/par ... end   autonumber
+stateDiagram-v2            [*] --> Draft,  Draft --> Review : submit,  Review --> [*]
+mindmap                    indented lines; first line is the centre:  root((Plan)) / children indented below
+erDiagram                  CUSTOMER ||--o{ ORDER : places   and   ORDER { int id PK  string status }
+classDiagram               class Animal { +String name  +eat() }   Animal <|-- Duck   Duck --> Pond : lives in
+                           <|-- inheritance, *-- composition, o-- aggregation, --> association, ..> dependency
+timeline                   title X / section Y / 2024 : event : another event
+gantt                      dateFormat YYYY-MM-DD / section Build / Task :done, t1, 2026-01-05, 7d / Next :after t1, 5d
+                           tags done, active, crit, milestone; durations in d or w
+kanban                     column names at the left edge, cards indented under them: [Write docs]@{ assigned: 'Mali' }
+quadrantChart              x-axis Low --> High / y-axis Low --> High / quadrant-1 Name … quadrant-4 / Item: [0.3, 0.7]
+
 Tips: labels of 1-4 words; {…?} for decisions with both ways labelled; db: for stores,
 user: for people; direction TB for org charts, approvals and long processes; 3-25 boxes read well.
 Thai labels work as they are: ลูกค้า -> สั่งซื้อ -> {มีของ?}`;
@@ -44,11 +61,11 @@ export const TOOLS = [
   {
     name: 'create_diagram',
     title: 'Create a Canvy diagram',
-    description: 'Make an editable hand-drawn diagram (flowchart, process, architecture, org chart, decision tree) from Canvy syntax or Mermaid flowchart syntax, in Thai or English. Returns a link that opens the diagram in the Canvy editor, where the person can edit, restyle, present and export it; plus a read-only link and an embed snippet. Example diagram: "user:Customer -> Web App -> API -(SQL)-> db:Orders". Nothing is uploaded or stored: the diagram travels inside the link.',
+    description: 'Make an editable hand-drawn diagram (flowchart, process, architecture, org chart, decision tree, and with Mermaid syntax also sequence, state, mind map, ER, class, timeline, gantt, kanban and quadrant diagrams) from Canvy syntax or Mermaid syntax, in Thai or English. Returns a link that opens the diagram in the Canvy editor, where the person can edit, restyle, present and export it; plus a read-only link and an embed snippet. Example diagram: "user:Customer -> Web App -> API -(SQL)-> db:Orders". Nothing is uploaded or stored: the diagram travels inside the link.',
     inputSchema: {
       type: 'object',
       properties: {
-        diagram: { type: 'string', description: 'The diagram in Canvy syntax (see get_canvy_syntax) or Mermaid flowchart/graph syntax. Chains separated by commas, semicolons or new lines.' },
+        diagram: { type: 'string', description: 'The diagram in Canvy syntax (see get_canvy_syntax) or Mermaid syntax (flowchart, sequenceDiagram, stateDiagram-v2, mindmap, erDiagram, classDiagram, timeline, gantt, kanban, quadrantChart). Chains separated by commas, semicolons or new lines.' },
         title: { type: 'string', description: 'Diagram name shown in the editor.' },
         direction: { type: 'string', enum: ['LR', 'TB'], description: 'LR = left to right (default). TB = top to bottom: better for org charts, approvals and long processes.' },
         style: { type: 'string', enum: STYLES, description: 'Look of the drawing. Default pencil.' }
@@ -75,9 +92,65 @@ export const TOOLS = [
   }
 ];
 
+// Tools that save to a Canvy account. Offered only when the client sends a Canvy API key
+// (Authorization: Bearer cvy_… on the Worker, CANVY_API_KEY for the stdio server).
+export const ACCOUNT_TOOLS = [
+  {
+    name: 'save_diagram',
+    title: 'Save a diagram to my Canvy account',
+    description: 'Save a diagram (Canvy syntax or Mermaid, any type create_diagram accepts) to the signed-in person\'s Canvy account and get a short link (https://canvy.thasala.dev/p/<id>) that opens it. Pass project_id to replace the drawing of a diagram saved earlier; its short link stays the same. If the owner has since changed that diagram by hand in Canvy, the call stops and says so: ask them, then pass overwrite: true to replace their changes. Anyone with the link can view it; only the owner edits it.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        diagram: { type: 'string', description: 'The diagram in Canvy syntax or Mermaid syntax.' },
+        title: { type: 'string', description: 'Diagram name.' },
+        direction: { type: 'string', enum: ['LR', 'TB'] },
+        style: { type: 'string', enum: STYLES },
+        project_id: { type: 'string', description: 'Id of a diagram saved earlier (8 letters/digits) to update it instead of making a new one.' },
+        overwrite: { type: 'boolean', description: 'Replace a diagram the owner has edited by hand in Canvy. Only after they agree.' }
+      },
+      required: ['diagram'],
+      additionalProperties: false
+    },
+    annotations: { title: 'Save to Canvy', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }
+  },
+  {
+    name: 'list_my_diagrams',
+    title: 'List my Canvy diagrams',
+    description: 'List the diagrams saved in the person\'s Canvy account (newest first) with their ids and short links.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: { title: 'List my Canvy diagrams', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+  }
+];
+export const ACCOUNT_TOOL_NAMES = new Set(ACCOUNT_TOOLS.map(t => t.name));
+
+// api = { create(body), update(id, body), list(), get(id) } -> { project?, projects?, error? }; project has id, title, short_url, edited.
+export async function callAccountTool(name, args = {}, api) {
+  if (name === 'list_my_diagrams') {
+    const r = await api.list(); if (r.error) return toolError(r.error);
+    const items = (r.projects || []).map(p => ({ id: p.id, title: p.title, updated: new Date(p.updated).toISOString(), short_url: p.short_url }));
+    return { content: [{ type: 'text', text: items.length ? items.map(p => `${p.title} — ${p.short_url} (id ${p.id})`).join('\n') : 'No saved diagrams yet.' }], structuredContent: { projects: items } };
+  }
+  const diagram = typeof args.diagram === 'string' ? args.diagram : '';
+  if (!diagram.trim()) return toolError('diagram is empty.');
+  if (diagram.length > MAX_DIAGRAM) return toolError(`diagram is ${diagram.length} characters; keep it under ${MAX_DIAGRAM}.`);
+  if (args.project_id && !/^[A-Za-z0-9]{8}$/.test(args.project_id)) return toolError('project_id is 8 letters or digits, from list_my_diagrams or an earlier save.');
+  const body = { src: diagram, dir: args.direction, style: args.style };
+  if (args.title || !args.project_id) body.title = args.title || 'Diagram from AI';
+  if (args.project_id && !args.overwrite) {
+    const cur = await api.get(args.project_id); if (cur.error) return toolError(cur.error);
+    if (cur.project.edited) return toolError(`“${cur.project.title}” has been changed by hand in Canvy since it was saved. Saving would replace those changes. Ask the person; if they agree, call again with overwrite: true, or save a new diagram without project_id.`);
+  }
+  const r = args.project_id ? await api.update(args.project_id, body) : await api.create(body);
+  if (r.error) return toolError(r.error);
+  const p = r.project;
+  return { content: [{ type: 'text', text: `Saved “${p.title}”. Short link: ${p.short_url}\nid: ${p.id} (pass it as project_id to update this diagram later). Anyone with the link can view it; the owner can edit it in Canvy.` }], structuredContent: { id: p.id, title: p.title, short_url: p.short_url } };
+}
+
 // Rough count of boxes and arrows, and gentle warnings, so the model can fix obvious slips before sharing.
 export function inspect(diagram) {
   const text = diagram.trim(), warnings = [];
+  if (DIAGRAM_HEADERS.test(text) && !/^\s*stateDiagram/i.test(text)) { const kind = text.match(DIAGRAM_HEADERS)[1]; return { boxes: 0, arrows: 0, kind, warnings }; }
   const mermaid = /^\s*(flowchart|graph)\b/i.test(text);
   const chains = mermaid ? text.split(/\n|;/).slice(1) : text.split(/\n|;|,/);
   const ARROW = mermaid ? /\s*(?:--\s[^-]*?-->|-->|---|-\.->|==>)\s*/ : /\s*(?:<->|\.\.>|-\([^)]*\)->|->|--)\s*/;
@@ -125,7 +198,7 @@ export function callTool(name, args = {}, appUrl = APP_URL) {
   const lines = [
     `Open and edit: ${links.edit_url}`,
     `Read-only: ${links.view_url}`,
-    `About ${info.boxes} boxes and ${info.arrows} arrows.`,
+    info.kind ? `A ${info.kind} diagram.` : `About ${info.boxes} boxes and ${info.arrows} arrows.`,
     ...info.warnings.map(w => 'Note: ' + w),
     'Give the person the edit link. Opening it builds the diagram in their browser and saves it there; nothing is uploaded.'
   ];
@@ -136,7 +209,7 @@ const err = (id, code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { c
 const ok = (id, result) => ({ jsonrpc: '2.0', id, result });
 
 // One JSON-RPC message in, one response out (null for notifications).
-export function handleMessage(msg, appUrl = APP_URL) {
+export function handleMessage(msg, appUrl = APP_URL, extraTools = []) {
   if (!msg || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
     return msg && 'id' in msg && !('method' in msg) ? null : err(msg?.id, -32600, 'Invalid request');
   }
@@ -154,7 +227,7 @@ export function handleMessage(msg, appUrl = APP_URL) {
       });
     }
     case 'ping': return ok(id, {});
-    case 'tools/list': return ok(id, { tools: TOOLS });
+    case 'tools/list': return ok(id, { tools: [...TOOLS, ...extraTools] });
     case 'tools/call': {
       const r = callTool(params.name, params.arguments || {}, appUrl);
       return r ? ok(id, r) : err(id, -32602, `Unknown tool: ${params.name}`);

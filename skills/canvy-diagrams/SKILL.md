@@ -1,6 +1,6 @@
 ---
 name: canvy-diagrams
-description: Draw a flowchart, process, architecture, org chart or decision tree as an editable hand-drawn Canvy diagram link (Thai or English). Use when someone asks to draw, diagram, sketch or visualize steps, systems or structures.
+description: Draw a flowchart, process, architecture, org chart, decision tree, sequence, state, mind map, ER, class, timeline, gantt, kanban or quadrant diagram as an editable hand-drawn Canvy diagram link (Thai or English). Use when someone asks to draw, diagram, sketch or visualize steps, systems, structures, schedules or ideas.
 ---
 
 # Canvy diagrams
@@ -39,6 +39,24 @@ start:รับคำสั่งซื้อ -> ตรวจสต็อก -> 
 {มีของ?} -(มี)-> จัดส่ง -> end:เสร็จ
 {มีของ?} -(ไม่มี)-> แจ้งลูกค้า
 ```
+
+## Other diagram types
+
+Write Mermaid syntax; the first line picks the type. Full syntax: [canvy-agent/reference/diagram-types.md](../canvy-agent/reference/diagram-types.md).
+
+| First line | For | Example line |
+| --- | --- | --- |
+| `sequenceDiagram` | who calls whom, in order | `A->>B: login` · `B-->>A: token` |
+| `stateDiagram-v2` | states of one thing | `[*] --> Draft` · `Draft --> Review : submit` |
+| `mindmap` | ideas around a topic | indented lines under `root((Topic))` |
+| `erDiagram` | database tables | `CUSTOMER \|\|--o{ ORDER : places` |
+| `classDiagram` | classes | `Animal <\|-- Duck` |
+| `timeline` | dated events | `2024 : launch : first 1000 users` |
+| `gantt` | schedule | `Build :b1, 2026-01-05, 10d` |
+| `kanban` | work by status | column names, cards indented as `[Task]` |
+| `quadrantChart` | items on two scales | `Item: [0.3, 0.8]` |
+
+To save diagrams to the person's Canvy account (short links, updates later), use the **canvy-agent** skill.
 
 ## Good diagrams
 

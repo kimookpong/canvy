@@ -1,6 +1,6 @@
 # Canvy
 
-> Canvy is a free, hand-drawn diagram editor that runs entirely in the browser, in Thai and English. No account and no server: a diagram lives in the person's browser or inside its link. An AI can make a diagram for someone by writing a command link: the diagram is plain text in the URL, and opening the link builds it as an editable diagram.
+> Canvy is a free, hand-drawn diagram editor that runs in the browser, in Thai and English. No account is needed: a diagram lives in the person's browser or inside its link. People who sign in with Google can also keep diagrams in their account and share them with short links (/p/<id>). An AI can make a diagram for someone by writing a command link: the diagram is plain text in the URL, and opening the link builds it as an editable diagram.
 
 - Editor: https://canvy.thasala.dev/app/
 - Home: https://canvy.thasala.dev/
@@ -56,6 +56,33 @@ flowchart TB
 Diagram `ลูกค้า -> สั่งซื้อ -> {มีของ?}, {มีของ?} -(มี)-> จัดส่ง, {มีของ?} -(ไม่มี)-> แจ้งลูกค้า`, top to bottom, titled ขั้นตอนสั่งซื้อ:
 
 https://canvy.thasala.dev/app/#c=%E0%B8%A5%E0%B8%B9%E0%B8%81%E0%B8%84%E0%B9%89%E0%B8%B2%20-%3E%20%E0%B8%AA%E0%B8%B1%E0%B9%88%E0%B8%87%E0%B8%8B%E0%B8%B7%E0%B9%89%E0%B8%AD%20-%3E%20%7B%E0%B8%A1%E0%B8%B5%E0%B8%82%E0%B8%AD%E0%B8%87%3F%7D%2C%20%7B%E0%B8%A1%E0%B8%B5%E0%B8%82%E0%B8%AD%E0%B8%87%3F%7D%20-(%E0%B8%A1%E0%B8%B5)-%3E%20%E0%B8%88%E0%B8%B1%E0%B8%94%E0%B8%AA%E0%B9%88%E0%B8%87%2C%20%7B%E0%B8%A1%E0%B8%B5%E0%B8%82%E0%B8%AD%E0%B8%87%3F%7D%20-(%E0%B9%84%E0%B8%A1%E0%B9%88%E0%B8%A1%E0%B8%B5)-%3E%20%E0%B9%81%E0%B8%88%E0%B9%89%E0%B8%87%E0%B8%A5%E0%B8%B9%E0%B8%81%E0%B8%84%E0%B9%89%E0%B8%B2&title=%E0%B8%82%E0%B8%B1%E0%B9%89%E0%B8%99%E0%B8%95%E0%B8%AD%E0%B8%99%E0%B8%AA%E0%B8%B1%E0%B9%88%E0%B8%87%E0%B8%8B%E0%B8%B7%E0%B9%89%E0%B8%AD&dir=TB
+
+## Other diagram types
+
+The same `c` parameter takes Mermaid for more types; the first line names it:
+`sequenceDiagram`, `stateDiagram-v2`, `mindmap`, `erDiagram`, `classDiagram`, `timeline`, `gantt`, `kanban`, `quadrantChart`.
+
+```
+sequenceDiagram
+  actor U as User
+  U->>API: POST /login
+  API-->>U: token
+```
+
+Full syntax with examples: https://github.com/kimookpong/canvy/blob/main/skills/canvy-agent/reference/diagram-types.md
+
+## Saving to a Canvy account (AI agents)
+
+With an API key the person makes in Canvy (sign in → their picture → API key for AI agents):
+
+```
+POST https://canvy.thasala.dev/api/projects
+Authorization: Bearer cvy_…
+{"title": "Login flow", "diagram": "<Canvy syntax or Mermaid>", "dir": "TB"}
+→ {"id": "AbCd1234", "short_url": "https://canvy.thasala.dev/p/AbCd1234", …}
+```
+
+`PUT /api/projects/<id>` updates it (same short link). The MCP endpoint offers `save_diagram` and `list_my_diagrams` when the key is sent as `Authorization: Bearer`. API details: https://github.com/kimookpong/canvy/blob/main/skills/canvy-agent/reference/api.md
 
 ## Tips for good diagrams
 

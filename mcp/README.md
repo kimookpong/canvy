@@ -6,7 +6,23 @@ It has two tools:
 - `create_diagram`: takes a diagram in Canvy syntax or Mermaid, plus an optional title, direction (`LR`/`TB`) and style. Returns an edit link, a read-only link and an embed snippet.
 - `get_canvy_syntax`: returns the syntax guide.
 
-Nothing is stored anywhere. The diagram travels inside the link (`#c=…`), and opening the link builds it in the person's browser.
+`create_diagram` stores nothing: the diagram travels inside the link (`#c=…`), and opening the link builds it in the person's browser. It accepts Canvy syntax and Mermaid flowchart, sequence, state, mind map, ER, class, timeline, gantt, kanban and quadrant diagrams.
+
+### Saving to a Canvy account
+
+With a Canvy API key (in Canvy: sign in with Google → your picture → **API key for AI agents**) two more tools appear:
+
+- `save_diagram`: saves a diagram to the account and returns a short link (`/p/<id>`). With `project_id` it updates that diagram; if the owner has edited it by hand since, it stops unless `overwrite: true`.
+- `list_my_diagrams`: the account's diagrams with ids and short links.
+
+Pass the key as `Authorization: Bearer cvy_…` to the remote server, or as `CANVY_API_KEY` to the local one:
+
+```sh
+claude mcp add --transport http canvy https://canvy.thasala.dev/mcp --header "Authorization: Bearer cvy_…"
+claude mcp add canvy -e CANVY_API_KEY=cvy_… -- npx -y github:kimookpong/canvy
+```
+
+In Claude Desktop the `.mcpb` asks for the key (optional) when you install it.
 
 ## Install
 
@@ -32,7 +48,8 @@ claude mcp add canvy -- npx -y github:kimookpong/canvy
 | --- | --- |
 | `core.mjs` | Tools and JSON-RPC handling, shared by both servers. No dependencies |
 | `server.mjs` | stdio server (Claude Desktop, Claude Code) |
-| `../worker/index.mjs` | Cloudflare Worker: Streamable HTTP at `/mcp`, stateless, no auth. Also serves the site |
+| `../worker/index.mjs` | Cloudflare Worker: Streamable HTTP at `/mcp`, stateless (an optional API key turns on the account tools). Also serves the site |
+| `../worker/cloud.mjs` | Accounts: Google sign-in, saved diagrams, short links, API keys |
 | `manifest.json`, `build-mcpb.sh` | `.mcpb` bundle for one-click install (`npm run build:mcpb`) |
 | `test.mjs` | Tests stdio, the Worker handler and the built bundle (`npm run test:mcp`) |
 

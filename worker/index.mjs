@@ -1,6 +1,8 @@
-// Canvy MCP server as a Cloudflare Worker (Streamable HTTP, stateless, no auth, nothing stored).
-// Endpoint: POST /mcp with JSON-RPC. Add the URL as a custom connector in Claude (Settings → Connectors).
-import { handleMessage, SERVER_INFO, TOOLS, APP_URL } from '../mcp/core.mjs';
+// Canvy on Cloudflare Workers: the static site, link previews, README images, accounts (worker/cloud.mjs)
+// and the MCP server (Streamable HTTP, stateless) at POST /mcp. Add the URL as a custom connector in Claude.
+// With a Canvy API key (Authorization: Bearer cvy_…) the MCP server also offers save_diagram and list_my_diagrams.
+import { handleMessage, SERVER_INFO, TOOLS, APP_URL, ACCOUNT_TOOLS, ACCOUNT_TOOL_NAMES, callAccountTool } from '../mcp/core.mjs';
+import { handleCloud, whoIs, createProject, updateProject, listProjects } from './cloud.mjs';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -137,6 +139,7 @@ async function sharePage(env, url, id) {
 export default {
   async fetch(request, env = {}) {
     const url = new URL(request.url);
+    const cloud = await handleCloud(request, env, url); if (cloud) return cloud;
     if (url.pathname === '/api/readme' || url.pathname === '/api/readme-diagram') {
       if (request.method !== 'PUT') return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'PUT' } });
       return url.pathname === '/api/readme' ? putReadme(request, env, url) : putReadmeDiagram(request, env, url);
@@ -164,11 +167,27 @@ export default {
       let msg;
       try { msg = JSON.parse(text); } catch { return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, 400); }
       const app = /\.workers\.dev$|^localhost$|^127\./.test(url.hostname) ? APP_URL : url.origin + '/app/';
+      // an API key turns on the tools that save to the person's account
+      const sentKey = /^Bearer\s+cvy_/.test(request.headers.get('Authorization') || '');
+      const me = sentKey ? await whoIs(request, env) : null;
+      if (sentKey && !me) return json({ jsonrpc: '2.0', id: null, error: { code: -32001, message: 'That Canvy API key is not valid. Make a new one in Canvy: your picture (top right) → API key for AI agents.' } }, 401);
+      const short = p => ({ ...p, short_url: url.origin + '/p/' + p.id });
+      const api = me && {
+        create: async b => { const r = await createProject(env, me.sub, b); return r.error ? r : { project: short(r.project) }; },
+        update: async (id, b) => { const r = await updateProject(env, me.sub, id, b); return r.error ? r : { project: short(r.project) }; },
+        list: async () => ({ projects: (await listProjects(env, me.sub)).map(short) }),
+        get: async id => { const p = /^[A-Za-z0-9]{8}$/.test(id) && await (env.CLOUD || env.PREVIEWS).get('proj:' + id, { type: 'json' }); return !p ? { error: 'No diagram with that id' } : p.owner !== me.sub ? { error: 'That diagram belongs to someone else' } : { project: short(p) }; }
+      };
+      const one = async m => {
+        if (api && m && m.method === 'tools/call' && ACCOUNT_TOOL_NAMES.has(m.params?.name) && 'id' in m)
+          return { jsonrpc: '2.0', id: m.id, result: await callAccountTool(m.params.name, m.params.arguments || {}, api) };
+        return handleMessage(m, app, api ? ACCOUNT_TOOLS : []);
+      };
       if (Array.isArray(msg)) {
-        const out = msg.map(m => handleMessage(m, app)).filter(Boolean);
+        const out = (await Promise.all(msg.map(one))).filter(Boolean);
         return out.length ? json(out) : new Response(null, { status: 202, headers: CORS });
       }
-      const out = handleMessage(msg, app);
+      const out = await one(msg);
       return out ? json(out) : new Response(null, { status: 202, headers: CORS });
     }
 

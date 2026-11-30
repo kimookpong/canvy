@@ -1,6 +1,6 @@
 # Canvy
 
-A hand-drawn diagram canvas that runs entirely in the browser. There is no account, no server and no build step.
+A hand-drawn diagram canvas that runs in the browser. No account is needed and there is no build step; signing in with Google adds diagrams saved to an account with short links.
 
 - `index.html` is the landing page
 - `app/index.html` is the editor
@@ -50,6 +50,35 @@ A hand-drawn diagram canvas that runs entirely in the browser. There is no accou
 - **Sharing:** the whole diagram is compressed into the URL hash (`#d=…`) and never sent to a server
 - **Export:** PNG, SVG and JSON, plus JSON import
 
+### More diagram types
+
+Type or paste Mermaid with one of these first lines (or pick one in **Insert → Templates**). Each is drawn as ordinary Canvy shapes, so it stays editable:
+
+| First line | Draws |
+| --- | --- |
+| `sequenceDiagram` | participants and actors, lifelines, messages (dashed replies, self-calls, autonumber), notes, `loop`/`alt`/`opt`/`par` frames |
+| `stateDiagram-v2` | states with start and end, `<<choice>>`; loops back without breaking the top-down order |
+| `mindmap` | a centre with balanced branches left and right |
+| `erDiagram` | entities as tables with their attributes, crow's-foot relationships |
+| `classDiagram` | classes as cards, UML ends: ▷ inheritance, ◆ composition, ◇ aggregation |
+| `timeline` | periods on an axis with their events, grouped by section |
+| `gantt` | bars on a date axis: `after id`, durations, `done`/`active`/`crit`, milestones |
+| `kanban` | columns as frames with cards |
+| `quadrantChart` | four quadrants, axis labels and points |
+
+Arrows can now also end in ▷ ◆ ◇ (the arrow-ends button cycles through them). When `a -> b` and `b -> a` both exist, the second arrow bows so the two labels stay apart.
+
+### Accounts, saved diagrams and short links
+
+Sign in with Google (top right) to keep diagrams in your account:
+
+- **Share → Save to my account** stores the diagram and gives a short link, `https://canvy.thasala.dev/p/<id>`, that always opens the newest version. Anyone with the link can view it (or open a copy); only the owner can change it. `?view=1` opens it read-only.
+- Diagrams linked to the account save there automatically as you work (pictures stay in the browser). **My diagrams → My account** lists them on any device.
+- If the diagram was changed somewhere else since this tab opened it, Canvy stops syncing and asks before overwriting.
+- **API key for AI agents** (in the account menu) lets Claude and other agents save and update diagrams in the account; see [skills/canvy-agent](skills/canvy-agent/SKILL.md).
+
+Without the Worker (GitHub Pages or `python3 -m http.server`) the editor works exactly as before and the account features stay hidden.
+
 ### Text-to-diagram syntax
 
 | Input | Result |
@@ -77,6 +106,7 @@ GitHub shows the picture; clicking it opens the diagram in Canvy. After editing,
 - **Command links**: `app/#c=<diagram>&title=…&dir=LR|TB&style=…` builds a diagram from Canvy syntax or Mermaid written into the link. Add `?view=1` for read-only.
 - **MCP server** for Claude Desktop (`canvy.mcpb`), Claude Code (`npx -y github:kimookpong/canvy`) and, once the Worker is deployed, claude.ai (`https://canvy.thasala.dev/mcp`). See [mcp/README.md](mcp/README.md).
 - **[llms.txt](llms.txt)** and a **Claude skill** ([skills/canvy-diagrams](skills/canvy-diagrams/SKILL.md)) teach any AI the syntax and the link format.
+- **Agent skill** ([skills/canvy-agent](skills/canvy-agent/SKILL.md)): picks the right diagram type, saves and updates diagrams in the person's account with an API key (MCP `save_diagram`, REST API, or the `scripts/canvy.mjs` command-line helper), and never overwrites hand edits without asking.
 
 ## Run locally
 
@@ -96,6 +126,21 @@ python3 -m http.server 8000
 
 All paths are relative, so the site also works from a project subpath or a custom domain. The empty `.nojekyll` file tells GitHub Pages to serve the files as they are.
 
+## Set up Google sign-in (Cloudflare Worker)
+
+Accounts need the Worker (see [mcp/README.md](mcp/README.md#deploy-the-worker-canvythasaladev)) and a Google OAuth client:
+
+1. In Google Cloud Console → **APIs & Services → Credentials**, create an **OAuth client ID** of type *Web application*.
+2. Authorised redirect URI: `https://canvy.thasala.dev/auth/google/callback` (add `http://localhost:8787/auth/google/callback` for `wrangler dev`).
+3. Store the two values as Worker secrets:
+
+   ```sh
+   npx wrangler secret put GOOGLE_CLIENT_ID
+   npx wrangler secret put GOOGLE_CLIENT_SECRET
+   ```
+
+Sessions, accounts, saved diagrams and API keys live in the existing `PREVIEWS` KV namespace (or a `CLOUD` KV binding if you add one). Only hashes of session tokens and API keys are stored. Until the secrets are set, sign-in stays switched off.
+
 ## Tests
 
 ```sh
@@ -103,7 +148,13 @@ pip install playwright && playwright install chromium
 python tests/smoke.py
 ```
 
-The smoke tests serve the repo locally and drive the editor in headless Chromium: typed diagrams, drawing, Thai labels, undo, reload persistence, share links, the right-click menu, the Thai interface and Mermaid export.
+The smoke tests serve the repo locally and drive the editor in headless Chromium: typed diagrams, drawing, Thai labels, undo, reload persistence, share links, the right-click menu, the Thai interface, Mermaid export and every diagram type.
+
+```sh
+node worker/test.mjs        # accounts API: sign-in, projects, short links, API keys, MCP account tools
+python tests/cloud_e2e.py   # the same in a browser: tests/worker-server.mjs stands in for Cloudflare and Google
+node mcp/test.mjs           # MCP server (stdio, Worker, .mcpb)
+```
 
 ## Storage notes
 

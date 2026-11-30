@@ -16,6 +16,8 @@ jobs:
           node-version: 22
       - name: Test the MCP server
         run: node mcp/test.mjs
+      - name: Test accounts and short links
+        run: node worker/test.mjs
       - name: Skip if Cloudflare is not set up yet
         id: cf
         run: echo "ready=${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}" >> "$GITHUB_OUTPUT"
