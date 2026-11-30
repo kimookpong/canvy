@@ -8,6 +8,8 @@
   "routes": [{ "pattern": "canvy.thasala.dev", "custom_domain": true }],
   "workers_dev": true,
   "observability": { "enabled": true },
-  // link-preview pictures (/s/<id>), shared diagrams and README images (/r/<slot>)
+  // link-preview pictures (/s/<id>), shared diagrams, README images (/r/<slot>),
+  // and accounts: sessions, saved diagrams (/p/<id>) and API keys (worker/cloud.mjs).
+  // Google sign-in needs two secrets: wrangler secret put GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET
   "kv_namespaces": [{ "binding": "PREVIEWS", "id": "ee2f3a6dc0f643a8b6fb3e678fbe3566" }]
 }

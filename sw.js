@@ -1,8 +1,8 @@
 // Canvy service worker: works offline and always serves the newest pages when online.
 // Pages: network first (revalidated, so a new deploy shows up at once), cached copy when offline.
 // Fonts and static files: served from cache, refreshed in the background.
-const VERSION = 'canvy-v14';
-const CORE = ['./', './app/', './favicon.svg', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const VERSION = 'canvy-v15';
+const CORE = ['./', './app/', './app/diagrams.js?v=1', './app/cloud.js?v=1', './favicon.svg', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).catch(() => {}));
@@ -47,6 +47,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // accounts, short links and the API always go to the network
+  if (url.origin === location.origin && /^\/(api|auth|p|s|r|mcp)(\/|$)/.test(url.pathname)) return;
   const isPage = req.mode === 'navigate' || (url.origin === location.origin && (url.pathname.endsWith('/') || url.pathname.endsWith('.html')));
   if (isPage) { e.respondWith(networkFirst(req)); return; }
   if (url.origin === location.origin || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
