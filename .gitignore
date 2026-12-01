@@ -1,3 +1,5 @@
 .wrangler/
 node_modules/
 .tmp-bundle/
+video/out/
+video/.env.local

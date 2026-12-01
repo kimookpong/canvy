@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Canvy intro · motion</title>
+<link href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Thai:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Canvy intro video: motion graphics in Canvy's hand-drawn look.
+   Everything is a function of time: render(t) draws the exact frame for t seconds, so render.py can capture
+   frame by frame. Opened in a browser it plays in real time (space pauses, ←/→ seek, ?t=12 starts at 12 s). */
+:root{--paper:#fffefb;--dot:#e6e3dc;--ink:#171717;--muted:#66625b;--line:#e9e5dd;--accent:#d95b35;--accent-ink:#ad4126;--accent-soft:#fbe6dc;
+  --blue:#dce8fb;--green:#dcefdd;--lilac:#e9e1f7;--peach:#fde3d4;--butter:#fbf1cb;--hand:'Playpen Sans Thai',cursive;--sans:'IBM Plex Sans Thai',system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#2a2723;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:var(--paper);overflow:hidden;font-family:var(--hand);color:var(--ink)}
+.dots{background-image:radial-gradient(var(--dot) 2px,transparent 2.4px);background-size:34px 34px}
+.scene{position:absolute;inset:0;opacity:0}
+.abs{position:absolute}
+svg{overflow:visible}
+.lbl{font-family:var(--hand);font-weight:600;fill:var(--ink)}
+.card{position:absolute;background:#fff;border:2px solid var(--line);border-radius:28px;box-shadow:0 40px 80px -50px rgba(70,55,30,.55)}
+.mono{font-family:ui-monospace,'SF Mono',Menlo,monospace}
+#cap{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);max-width:1500px;width:max-content;padding:16px 36px 19px;border-radius:22px;
+  background:rgba(23,23,23,.9);color:#fff;text-align:center;font:600 36px/1.5 var(--hand);opacity:0;z-index:50}
+.pill{display:inline-flex;align-items:center;gap:12px;padding:10px 24px;border-radius:999px;background:#fff;border:2px solid var(--line);font-size:30px;font-weight:600}
+#hud{position:fixed;right:12px;bottom:12px;color:#fff;font:13px ui-monospace,monospace;opacity:.7}
+</style>
+</head>
+<body>
+<div id="stage" class="dots">
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+      <filter id="pencil" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter>
+      <marker id="ah" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1 10 6 1 11" fill="none" stroke="context-stroke" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    </defs>
+  </svg>
+  <div id="cap"></div>
+</div>
+<div id="hud"></div>
+<script>
+'use strict';
+/* ---------- timeline: filled by render.py from the voice lengths; these are fallbacks for a browser preview ---------- */
+const TIMELINE = window.TIMELINE || { lead: .3, scenes: [
+  ['01-intro', 9.0, 'คิดให้ชัด ด้วยกระดาษที่พิมพ์ได้ — นี่คือ Canvy เครื่องมือวาดไดอะแกรมสไตล์ลายมือ ใช้ฟรีบนเบราว์เซอร์'],
+  ['02-type', 7.5, 'แค่พิมพ์บรรทัดเดียว Canvy ก็วาดผังงานให้ทันที จัดวางให้สวย และยังลากแก้ต่อได้ตามใจ'],
+  ['03-types', 10.3, 'ไม่ใช่แค่ผังงาน ยังมี Sequence, ผังความคิด, ER, Gantt และ Kanban — วางโค้ด Mermaid ได้เลย'],
+  ['04-photo', 7.6, 'วาดไว้บนกระดาษหรือไวต์บอร์ด? ถ่ายรูปมา Canvy อ่านกล่องและลูกศรให้ แล้วแก้ต่อได้ทันที'],
+  ['05-styles', 8.8, 'เปลี่ยนลุคได้ในคลิกเดียว — ดินสอ กระดานดำ พิมพ์เขียว หรือนีออน แล้วนำเสนอเป็นสไลด์ได้เลย'],
+  ['06-share', 8.6, 'แชร์ด้วยลิงก์สั้นได้ทันที ไม่ต้องสมัครสมาชิก — อยากเปิดได้ทุกเครื่อง ก็เข้าสู่ระบบด้วย Google'],
+  ['07-ai', 7.9, 'หรือให้ AI วาดให้ก็ได้ — บอก Claude เป็นภาษาไทย แล้วรับลิงก์ไดอะแกรมที่แก้ไขต่อได้กลับมาทันที'],
+  ['08-cta', 5.2, 'Canvy ใช้ฟรี เริ่มได้เลยที่ canvy.thasala.dev']
+].map(([id, len, sub]) => ({ id, len, sub })) };
+const CAPTIONS = window.CAPTIONS !== false;
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s), stage = $('#stage');
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eOut = k => 1 - Math.pow(1 - k, 3), eInOut = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const eBack = k => { const c = 1.6; return k === 0 ? 0 : 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const lerp = (a, b, k) => a + (b - a) * k;
+const FILL = { blue: '#dce8fb', green: '#dcefdd', lilac: '#e9e1f7', peach: '#fde3d4', butter: '#fbf1cb', none: 'none', white: '#fff' };
+function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; }
+// pop: scale from .4 with a little overshoot, and fade
+function pop(node, k, ox = '50%', oy = '50%') { const s = lerp(.4, 1, eBack(clamp(k))); node.style.transformOrigin = `${ox} ${oy}`; node.style.transformBox = 'fill-box'; node.style.transform = `scale(${s})`; node.style.opacity = clamp(k * 2.2); }
+function popAt(node, x, y, k) { const s = lerp(.4, 1, eBack(clamp(k))); node.setAttribute('transform', `translate(${x} ${y}) scale(${s}) translate(${-x} ${-y})`); node.style.opacity = clamp(k * 2.2); }
+function draw(path, k) { path.style.strokeDasharray = '1 1'; path.style.strokeDashoffset = 1 - clamp(k); path.style.opacity = k > 0 ? 1 : 0; }
+function slide(node, k, dx = 0, dy = 60) { const e = eOut(clamp(k)); node.style.transform = `translate(${dx * (1 - e)}px,${dy * (1 - e)}px)`; node.style.opacity = clamp(k * 1.6); }
+function typed(node, text, k, caret = true) { const n = Math.round([...text].length * clamp(k)); node.textContent = [...text].slice(0, n).join(''); node.dataset.caret = caret && k < 1 ? '1' : ''; }
+// hand-drawn SVG node: rect / pill / diamond / ellipse / cylinder
+function shape(kind, x, y, w, h, fill, label, fs = 30, extra = '') {
+  const f = FILL[fill] || fill, cx = x + w / 2, cy = y + h / 2; let body;
+  if (kind === 'diamond') body = `<path d="M${cx} ${y} ${x + w} ${cy} ${cx} ${y + h} ${x} ${cy}Z" fill="${f}"/>`;
+  else if (kind === 'ellipse') body = `<ellipse cx="${cx}" cy="${cy}" rx="${w / 2}" ry="${h / 2}" fill="${f}"/>`;
+  else if (kind === 'cylinder') body = `<path d="M${x} ${y + 14}v${h - 28}c0 18 ${w} 18 ${w} 0v${-(h - 28)}" fill="${f}"/><ellipse cx="${cx}" cy="${y + 14}" rx="${w / 2}" ry="14" fill="${f}"/>`;
+  else body = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${kind === 'pill' ? h / 2 : 16}" fill="${f}"/>`;
+  return `<g class="nd" data-cx="${cx}" data-cy="${cy}" ${extra}><g filter="url(#rough)" stroke="var(--stroke,#171717)" stroke-width="3" stroke-linejoin="round">${body}</g>${label ? `<text class="lbl" x="${cx}" y="${cy + fs * .36}" text-anchor="middle" font-size="${fs}" style="fill:var(--stroke,#171717)">${label}</text>` : ''}</g>`;
+}
+const arrow = (d, extra = '') => `<path class="ar" d="${d}" pathLength="1" fill="none" stroke="var(--stroke,#171717)" stroke-width="3" stroke-linecap="round" filter="url(#rough)" marker-end="url(#ah)" ${extra}/>`;
+const LOGO = (s = 1) => `<svg width="${120 * s}" height="${120 * s}" viewBox="0 0 30 30" class="logo"><rect class="lr" x="2.5" y="3" width="25" height="24" rx="7" pathLength="1" fill="#fff" stroke="#171717" stroke-width="1.8" filter="url(#rough)"/><path class="lc" d="M8 19.5 C 11 12, 14 21, 17 13.5 S 21 11, 22.5 10" pathLength="1" fill="none" stroke="#171717" stroke-width="2" stroke-linecap="round"/><circle class="ld" cx="22.5" cy="10" r="2.6" fill="#d95b35"/></svg>`;
+const style = document.createElement('style'); style.textContent = `[data-caret="1"]::after{content:'';display:inline-block;width:3px;height:1.05em;background:var(--accent);margin-left:4px;vertical-align:-.15em}`; document.head.appendChild(style);
+
+/* ---------- scenes: each builds its DOM once and returns update(t, D) ---------- */
+const SCENES = {};
+
+SCENES['01-intro'] = root => {
+  root.innerHTML = `
+  <svg class="abs" width="1920" height="1080" viewBox="0 0 1920 1080">
+    <g class="fl">${shape('rect', 170, 190, 230, 120, 'blue', '')}</g>
+    <g class="fl">${shape('ellipse', 1520, 170, 240, 140, 'peach', '')}</g>
+    <g class="fl">${shape('diamond', 230, 690, 190, 150, 'butter', '')}</g>
+    <g class="fl">${shape('pill', 1480, 720, 260, 100, 'green', '')}</g>
+    <g class="fl">${shape('cylinder', 860, 820, 150, 130, 'lilac', '')}</g>
+    <path class="fa" d="M410 260 C 560 300, 600 380, 700 420" pathLength="1" fill="none" stroke="#171717" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 12" marker-end="url(#ah)" opacity=".5"/>
+    <path class="fa" d="M1500 760 C 1380 700, 1330 640, 1260 600" pathLength="1" fill="none" stroke="#171717" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 12" marker-end="url(#ah)" opacity=".5"/>
+  </svg>
+  <div class="abs" style="left:0;right:0;top:170px;display:flex;flex-direction:column;align-items:center">
+    <div style="display:flex;align-items:center;gap:22px"><span class="lg">${LOGO(1.1)}</span><span class="wm" style="font-size:96px;font-weight:700;letter-spacing:-1px">canvy</span></div>
+    <div style="margin-top:60px;font-size:118px;font-weight:700;line-height:1.15;text-align:center">
+      <div class="h1">คิดให้ชัด</div>
+      <div class="h2" style="position:relative;display:inline-block">บนกระดาษที่พิมพ์ได้
+        <svg class="abs" style="left:-10px;right:-10px;bottom:-26px" width="100%" height="40" viewBox="0 0 400 30" preserveAspectRatio="none"><path class="sc" d="M6 16 C 90 6, 190 8, 270 12 S 360 18, 394 10" pathLength="1" fill="none" stroke="#d95b35" stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+      </div>
+    </div>
+    <div class="sub pill" style="margin-top:56px;color:var(--muted)">วาดไดอะแกรมสไตล์ลายมือ · ใช้ฟรีบนเบราว์เซอร์ · ไทย/อังกฤษ</div>
+  </div>`;
+  const fl = [...root.querySelectorAll('.fl')], fa = [...root.querySelectorAll('.fa')];
+  return (t, D) => {
+    fl.forEach((g, i) => { const n = g.querySelector('.nd'); popAt(g, +n.dataset.cx, +n.dataset.cy, seg(t, .1 + i * .15, .7 + i * .15)); g.style.translate = `0 ${Math.sin(t * 1.3 + i) * 10}px`; });
+    fa.forEach((p, i) => draw(p, seg(t, 1.0 + i * .3, 1.8 + i * .3)));
+    draw(root.querySelector('.lr'), seg(t, .2, 1)); draw(root.querySelector('.lc'), seg(t, .8, 1.5)); pop(root.querySelector('.ld'), seg(t, 1.3, 1.8));
+    slide(root.querySelector('.wm'), seg(t, 1.1, 1.7), -40, 0);
+    pop(root.querySelector('.h1'), seg(t, 1.6, 2.3)); pop(root.querySelector('.h2'), seg(t, 2.1, 2.8));
+    draw(root.querySelector('.sc'), seg(t, 2.7, 3.4)); slide(root.querySelector('.sub'), seg(t, D * .55, D * .55 + .6));
+  };
+};
+
+SCENES['02-type'] = root => {
+  const N = [['rect', 150, 300, 230, 110, 'blue', 'ลูกค้า'], ['rect', 520, 300, 250, 110, 'butter', 'สั่งซื้อ'], ['diamond', 900, 260, 250, 190, 'lilac', 'มีของ?'],
+    ['rect', 1320, 160, 260, 110, 'green', 'จัดส่ง'], ['rect', 1320, 440, 260, 110, 'peach', 'แจ้งลูกค้า'], ['pill', 1700, 160, 170, 110, 'green', 'เสร็จ']];
+  const A = ['M385 355 H512', 'M775 355 H892', 'M1150 330 C 1220 270, 1250 230, 1312 218', 'M1150 380 C 1220 440, 1250 480, 1312 492', 'M1585 215 H1692'];
+  const AL = [['มี', 1215, 250], ['ไม่มี', 1210, 500]];
+  root.innerHTML = `
+  <div class="card cmd" style="left:260px;right:260px;top:690px;height:120px;display:flex;align-items:center;gap:24px;padding:0 36px;border-radius:30px">
+    <span style="width:52px;height:52px;border-radius:14px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:36px;font-weight:700">+</span>
+    <span class="mono tx" style="flex:1;font-size:38px;white-space:nowrap;overflow:hidden"></span>
+    <span class="ent" style="background:#171717;color:#fff;border-radius:14px;padding:10px 20px;font-size:30px">⏎</span>
+  </div>
+  <svg class="abs" width="1920" height="1080" viewBox="0 0 1920 1080" style="top:40px">
+    ${A.map(d => arrow(d)).join('')}
+    ${AL.map(([s, x, y]) => `<text class="al lbl" x="${x}" y="${y}" font-size="26" text-anchor="middle" style="fill:#6d6963">${s}</text>`).join('')}
+    ${N.map(n => `<g class="n">${shape(...n)}</g>`).join('')}
+    <g class="cur"><path d="M0 0 L0 38 L10 28 L18 46 L25 43 L17 26 L31 26Z" fill="#171717" stroke="#fff" stroke-width="2.5"/></g>
+  </svg>`;
+  const text = 'ลูกค้า -> สั่งซื้อ -> {มีของ?} -(มี)-> จัดส่ง -> เสร็จ';
+  const nodes = [...root.querySelectorAll('.n')], ars = [...root.querySelectorAll('.ar')], als = [...root.querySelectorAll('.al')], cur = root.querySelector('.cur');
+  return (t, D) => {
+    const cmd = root.querySelector('.cmd'), T1 = .4, T2 = .4 + D * .32;
+    slide(cmd, seg(t, 0, .5)); typed(root.querySelector('.tx'), text, seg(t, T1, T2));
+    const ent = root.querySelector('.ent'); const pk = seg(t, T2, T2 + .25); ent.style.transform = `scale(${1 - Math.sin(pk * Math.PI) * .15})`; ent.style.background = pk > 0 && pk < 1 ? 'var(--accent)' : '#171717';
+    const B = T2 + .2, step = D * .07;
+    nodes.forEach((g, i) => { const n = g.querySelector('.nd'); popAt(g, +n.dataset.cx, +n.dataset.cy, seg(t, B + i * step, B + i * step + .45)); });
+    ars.forEach((p, i) => draw(p, seg(t, B + (i + .6) * step, B + (i + .6) * step + .4)));
+    als.forEach((p, i) => p.style.opacity = seg(t, B + (i + 2.5) * step, B + (i + 2.5) * step + .3));
+    // drag "แจ้งลูกค้า" a little to show it stays editable
+    const dk = eInOut(seg(t, D * .78, D * .92)), dx = dk * 60, dy = dk * 50, last = nodes[4];
+    last.style.translate = `${dx}px ${dy}px`; ars[3].style.translate = '0 0';
+    const cx = 1450 + dx, cy = 500 + dy; cur.setAttribute('transform', `translate(${cx} ${cy})`); cur.style.opacity = seg(t, D * .72, D * .78) * (1 - seg(t, D * .95, D));
+    root.querySelector('.cmd').style.opacity = 1 - seg(t, D * .7, D * .8) * .6;
+  };
+};
+
+SCENES['03-types'] = root => {
+  const cards = (window.TYPE_CARDS || []).slice(0, 10);
+  root.innerHTML = `
+  <div class="abs t" style="left:0;right:0;top:70px;text-align:center;font-size:76px;font-weight:700">ไดอะแกรม <span style="color:var(--accent)">10</span> แบบ</div>
+  <div class="abs grid" style="left:150px;right:150px;top:230px;display:grid;grid-template-columns:repeat(5,1fr);gap:26px">
+    ${cards.map(c => `<div class="tile card" style="position:relative;border-radius:24px;overflow:hidden"><div class="dots" style="height:190px;border-bottom:2px solid var(--line);display:grid;place-items:center">${c.svg}</div>
+      <div style="padding:14px 18px 16px"><div style="font-size:30px;font-weight:700">${c.th}</div><div class="mono" style="margin-top:6px;display:inline-block;font-size:19px;background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:2px 10px">${c.code}</div></div></div>`).join('')}
+  </div>`;
+  const tiles = [...root.querySelectorAll('.tile')];
+  tiles.forEach(x => { const s = x.querySelector('svg'); if (s) { s.setAttribute('width', '100%'); s.setAttribute('height', '100%'); } });
+  return (t, D) => {
+    slide(root.querySelector('.t'), seg(t, 0, .5), 0, -40);
+    tiles.forEach((x, i) => { pop(x, seg(t, .3 + i * .12, .8 + i * .12)); });
+    // highlight the five the voice names, one after another
+    const hl = [1, 3, 4, 7, 8], k = seg(t, D * .3, D * .92), cur = Math.floor(k * hl.length);
+    tiles.forEach((x, i) => { const on = k > 0 && k < 1 && hl[cur] === i; x.style.borderColor = on ? 'var(--accent)' : 'var(--line)'; x.style.boxShadow = on ? '0 0 0 6px var(--accent-soft),0 40px 80px -50px rgba(70,55,30,.55)' : ''; if (on) x.style.transform = 'translateY(-14px) scale(1.04)'; });
+  };
+};
+
+SCENES['04-photo'] = root => {
+  const sk = (d) => `<path d="${d}" fill="none" stroke="#55514b" stroke-width="3" stroke-linecap="round" filter="url(#pencil)"/>`;
+  root.innerHTML = `
+  <div class="abs ph" style="left:230px;top:90px;width:430px;height:770px;border-radius:64px;background:#171717;padding:22px;box-shadow:0 50px 90px -50px rgba(0,0,0,.6)">
+    <div style="position:relative;width:100%;height:100%;border-radius:46px;overflow:hidden;background:#f3efe4;background-image:repeating-linear-gradient(#f3efe4 0 46px,#c9d8ec 46px 48px)">
+      <svg width="426" height="796" viewBox="0 0 426 796" style="transform:rotate(-3deg)">
+        ${sk('M90 150 h150 v80 h-150 z')}${sk('M165 232 v80')}${sk('M165 320 l70 60 -70 60 -70 -60 z')}${sk('M235 380 h60 v120')}${sk('M95 380 h-30 v130')}${sk('M240 510 h130 v80 h-130z')}${sk('M10 510 h120 v80 h-120z')}
+        <text x="165" y="198" text-anchor="middle" font-family="Playpen Sans Thai" font-size="24" fill="#55514b" filter="url(#pencil)">เริ่ม</text><text x="165" y="388" text-anchor="middle" font-family="Playpen Sans Thai" font-size="22" fill="#55514b" filter="url(#pencil)">ผ่าน?</text>
+        <text x="305" y="558" text-anchor="middle" font-family="Playpen Sans Thai" font-size="22" fill="#55514b" filter="url(#pencil)">ส่งต่อ</text><text x="70" y="558" text-anchor="middle" font-family="Playpen Sans Thai" font-size="22" fill="#55514b" filter="url(#pencil)">แก้ไข</text>
+      </svg>
+      <div class="scan abs" style="left:0;right:0;height:120px;background:linear-gradient(transparent,rgba(217,91,53,.28),transparent);border-bottom:4px solid var(--accent)"></div>
+    </div>
+  </div>
+  <svg class="abs" width="1920" height="1080" viewBox="0 0 1920 1080">
+    <path class="big" d="M760 520 C 840 500, 880 500, 960 520" pathLength="1" fill="none" stroke="#d95b35" stroke-width="7" stroke-linecap="round" marker-end="url(#ah)"/>
+    ${arrow('M1340 330 V392')}${arrow('M1440 520 H1560 V600')}${arrow('M1240 520 H1150 V600')}
+    <text class="lb lbl" x="1500" y="508" font-size="26" style="fill:#6d6963">ผ่าน</text><text class="lb lbl" x="1180" y="508" font-size="26" style="fill:#6d6963">ไม่ผ่าน</text>
+    <g class="n">${shape('pill', 1225, 230, 230, 100, 'green', 'เริ่ม')}</g>
+    <g class="n">${shape('diamond', 1240, 400, 200, 240, 'butter', 'ผ่าน?')}</g>
+    <g class="n">${shape('rect', 1480, 610, 230, 100, 'blue', 'ส่งต่อ')}</g>
+    <g class="n">${shape('rect', 1040, 610, 230, 100, 'peach', 'แก้ไข')}</g>
+  </svg>
+  <div class="abs chip pill" style="left:1040px;top:800px;color:var(--muted);font-size:26px">🔒 อ่านบนเครื่อง ไม่อัปโหลดรูป</div>`;
+  const nodes = [...root.querySelectorAll('.n')], ars = [...root.querySelectorAll('.ar')];
+  return (t, D) => {
+    slide(root.querySelector('.ph'), seg(t, 0, .6), -80, 0);
+    const sc = root.querySelector('.scan'), k = seg(t, .5, D * .45); sc.style.top = lerp(-120, 800, eInOut(k)) + 'px'; sc.style.opacity = k > 0 && k < 1 ? 1 : 0;
+    draw(root.querySelector('.big'), seg(t, D * .42, D * .52));
+    const B = D * .5;
+    nodes.forEach((g, i) => { const n = g.querySelector('.nd'); popAt(g, +n.dataset.cx, +n.dataset.cy, seg(t, B + i * .25, B + i * .25 + .45)); });
+    ars.forEach((p, i) => draw(p, seg(t, B + .4 + i * .25, B + .8 + i * .25)));
+    root.querySelectorAll('.lb').forEach(x => x.style.opacity = seg(t, B + 1.2, B + 1.5));
+    slide(root.querySelector('.chip'), seg(t, D * .8, D * .8 + .5));
+  };
+};
+
+SCENES['05-styles'] = root => {
+  const TH = [
+    { n: 'ดินสอ', bg: '#fffefb', dot: '#e6e3dc', st: '#171717', f: ['#dce8fb', '#fbf1cb', '#dcefdd', '#fde3d4'], grid: 'dots' },
+    { n: 'กระดานดำ', bg: '#2b2f2c', dot: '#3b413c', st: '#f1eee6', f: ['rgba(143,180,234,.22)', 'rgba(239,217,138,.22)', 'rgba(159,211,166,.22)', 'rgba(246,169,135,.22)'], grid: 'dots' },
+    { n: 'พิมพ์เขียว', bg: '#1f4e8c', dot: '#2d5f9f', st: '#dbeaff', f: ['rgba(156,195,255,.16)', 'rgba(255,231,163,.16)', 'rgba(166,227,192,.16)', 'rgba(255,196,158,.16)'], grid: 'grid' },
+    { n: 'นีออน', bg: '#0d0f14', dot: '#1d2230', st: '#e8f0ff', f: ['rgba(90,168,255,.18)', 'rgba(255,216,74,.18)', 'rgba(69,224,160,.18)', 'rgba(255,154,107,.18)'], grid: 'grid', glow: 1 }];
+  const dia = th => `<svg width="1920" height="1080" viewBox="0 0 1920 1080" style="--stroke:${th.st};${th.glow ? 'filter:drop-shadow(0 0 10px rgba(120,170,255,.65))' : ''}">
+    ${arrow('M560 500 H700')}${arrow('M990 470 C 1060 400, 1110 380, 1200 370')}${arrow('M990 530 C 1060 600, 1110 620, 1200 630')}
+    ${shape('pill', 300, 445, 250, 110, th.f[2], 'ลูกค้า')}${shape('hexagon' === 'x' ? '' : 'rect', 710, 440, 280, 120, th.f[0], 'API gateway', 32)}
+    ${shape('cylinder', 1210, 300, 230, 150, th.f[2], 'ฐานข้อมูล')}${shape('rect', 1210, 575, 260, 110, th.f[3], 'คิวงาน')}</svg>`;
+  root.innerHTML = TH.map((th, i) => `<div class="ly abs" style="inset:0;background:${th.bg};background-image:${th.grid === 'grid' ? `linear-gradient(${th.dot} 2px,transparent 2px),linear-gradient(90deg,${th.dot} 2px,transparent 2px)` : `radial-gradient(${th.dot} 2px,transparent 2.4px)`};background-size:${th.grid === 'grid' ? '48px 48px' : '34px 34px'}">${dia(th)}</div>`).join('') +
+    `<div class="abs nm pill" style="left:50%;top:80px;transform:translateX(-50%);font-size:34px"></div>
+     <div class="abs fr" style="left:240px;top:200px;width:1440px;height:640px;border:5px dashed #d95b35;border-radius:24px"><span class="pill" style="position:absolute;right:20px;top:-36px;background:#d95b35;color:#fff;border:0">▶ นำเสนอ · 1 / 3</span></div>`;
+  const ly = [...root.querySelectorAll('.ly')];
+  return (t, D) => {
+    const sw = [0, D * .2, D * .38, D * .56], wipe = .55;
+    let cur = 0; sw.forEach((s, i) => { if (t >= s) cur = i; });
+    ly.forEach((l, i) => { if (i === 0) { l.style.clipPath = 'none'; l.style.opacity = 1; return; } const k = eInOut(seg(t, sw[i], sw[i] + wipe)); l.style.clipPath = `circle(${k * 120}% at 50% 50%)`; l.style.opacity = k > 0 ? 1 : 0; });
+    const nm = root.querySelector('.nm'); nm.textContent = TH[cur].n; nm.style.transform = `translateX(-50%) scale(${1 + .12 * Math.sin(seg(t, sw[cur], sw[cur] + .35) * Math.PI)})`;
+    // back to pencil, then present
+    const back = seg(t, D * .72, D * .72 + wipe); if (back > 0) { ly.slice(1).forEach(l => l.style.clipPath = `circle(${(1 - eInOut(back)) * 120}% at 50% 50%)`); nm.textContent = back > .5 ? TH[0].n : nm.textContent; }
+    const fr = root.querySelector('.fr'), pk = seg(t, D * .8, D * .8 + .6); fr.style.opacity = pk; fr.style.transform = `scale(${lerp(1.25, 1, eOut(pk))})`;
+    for (const d of ly[0].querySelectorAll('svg')) d.style.transform = `scale(${lerp(1, 1.08, eInOut(seg(t, D * .85, D)))})`, d.style.transformOrigin = '960px 500px';
+  };
+};
+
+SCENES['06-share'] = root => {
+  root.innerHTML = `
+  <div class="card sh" style="left:240px;top:170px;width:820px;padding:44px 48px">
+    <div style="display:flex;justify-content:space-between;font-size:48px;font-weight:700">แชร์ <span style="color:var(--muted)">✕</span></div>
+    <div style="margin-top:14px;font-size:28px;color:var(--muted)">ลิงก์สั้น · ไม่ต้องสมัครสมาชิก</div>
+    <div style="display:flex;gap:16px;margin-top:22px"><div class="mono lk" style="flex:1;font-size:32px;background:#f6f3ec;border:2px solid var(--line);border-radius:18px;padding:20px 22px;white-space:nowrap;overflow:hidden"></div>
+      <div class="cp" style="background:#171717;color:#fff;border-radius:18px;padding:20px 30px;font-size:30px;font-weight:600">คัดลอก</div></div>
+    <div class="tags" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:26px">${['เวอร์ชันล่าสุดเสมอ', 'เลือกดูอย่างเดียวได้', 'มีรูปตัวอย่างในแชต'].map(s => `<span class="pill" style="font-size:24px;color:var(--muted)">${s}</span>`).join('')}</div>
+  </div>
+  <div class="abs toast" style="left:470px;top:560px;background:#171717;color:#fff;border-radius:16px;padding:14px 26px;font-size:28px">✓ คัดลอกลิงก์แล้ว</div>
+  <div class="abs chat" style="left:1170px;top:120px;width:500px;height:840px;border-radius:64px;background:#171717;padding:22px">
+    <div style="width:100%;height:100%;border-radius:46px;background:#eef2f7;padding:40px 26px;display:flex;flex-direction:column;gap:20px">
+      <div style="align-self:flex-end;background:#9be27a;border-radius:24px 24px 6px 24px;padding:16px 22px;font-size:26px;max-width:380px">ดูขั้นตอนนี้หน่อย 👇</div>
+      <div class="pv" style="align-self:flex-end;background:#fff;border-radius:22px;overflow:hidden;width:380px;box-shadow:0 10px 30px -20px rgba(0,0,0,.4)">
+        <div class="dots" style="height:190px;display:grid;place-items:center"><svg width="330" height="150" viewBox="0 0 660 300">${shape('rect', 20, 110, 160, 80, 'blue', 'ยื่นคำขอ', 26)}${arrow('M185 150 H245')}${shape('diamond', 255, 70, 170, 160, 'butter', 'อนุมัติ?', 26)}${arrow('M430 150 H490')}${shape('pill', 500, 110, 140, 80, 'green', 'เสร็จ', 26)}</svg></div>
+        <div style="padding:14px 18px"><div style="font-size:24px;font-weight:700">ขั้นตอนอนุมัติเอกสาร</div><div class="mono" style="font-size:18px;color:var(--muted)">canvy.thasala.dev/p/sfTnFAo8</div></div></div>
+    </div>
+  </div>
+  <div class="abs gg card" style="left:240px;top:690px;width:820px;padding:28px 36px;display:flex;align-items:center;gap:26px">
+    <svg width="64" height="64" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+    <div style="flex:1"><div style="font-size:34px;font-weight:700">เข้าสู่ระบบด้วย Google</div><div style="font-size:26px;color:var(--muted)">ไดอะแกรมตามไปทุกเครื่อง ลิงก์เดิมไม่เปลี่ยน</div></div>
+    <div style="font-size:54px">💻 📱</div>
+  </div>`;
+  return (t, D) => {
+    slide(root.querySelector('.sh'), seg(t, 0, .55));
+    typed(root.querySelector('.lk'), 'canvy.thasala.dev/p/sfTnFAo8', seg(t, .5, .5 + D * .22));
+    const c = D * .32, cp = root.querySelector('.cp'), k = seg(t, c, c + .3); cp.style.transform = `scale(${1 - Math.sin(k * Math.PI) * .12})`; cp.style.background = k > 0 ? 'var(--accent)' : '#171717';
+    const tst = root.querySelector('.toast'); tst.style.opacity = seg(t, c + .1, c + .3) * (1 - seg(t, c + 1.4, c + 1.7)); tst.style.transform = `translateY(${(1 - eOut(seg(t, c + .1, c + .4))) * 20}px)`;
+    root.querySelectorAll('.tags .pill').forEach((x, i) => pop(x, seg(t, .9 + i * .15, 1.3 + i * .15)));
+    slide(root.querySelector('.chat'), seg(t, D * .38, D * .38 + .6), 120, 0); pop(root.querySelector('.pv'), seg(t, D * .48, D * .48 + .5), '100%', '0%');
+    slide(root.querySelector('.gg'), seg(t, D * .66, D * .66 + .6));
+  };
+};
+
+SCENES['07-ai'] = root => {
+  root.innerHTML = `
+  <div class="card win" style="left:150px;top:140px;width:880px;height:720px;overflow:hidden">
+    <div style="padding:24px 34px;border-bottom:2px solid var(--line);font-size:30px;font-weight:600;display:flex;gap:14px;align-items:center"><span style="width:16px;height:16px;border-radius:50%;background:var(--accent)"></span>แชตกับ AI ผู้ช่วย</div>
+    <div style="padding:34px;display:flex;flex-direction:column;gap:26px;font-family:var(--sans)">
+      <div class="me" style="align-self:flex-end;background:#171717;color:#fff;padding:20px 28px;border-radius:26px 26px 8px 26px;font-size:30px;max-width:680px;min-height:60px"></div>
+      <div class="dt" style="align-self:flex-start;background:#f6f3ec;border-radius:26px;padding:22px 28px;font-size:40px;letter-spacing:6px;color:#9d968a">•••</div>
+      <div class="ai" style="align-self:flex-start;background:#f6f3ec;padding:22px 28px;border-radius:26px 26px 26px 8px;font-size:30px;max-width:720px">
+        <span class="mono" style="display:inline-block;font-size:22px;background:var(--accent-soft);color:var(--accent-ink);border-radius:10px;padding:4px 12px;margin-bottom:10px">canvy · create_diagram</span>
+        <div>วาดให้แล้วครับ เปิดและแก้ไขต่อได้ที่</div><div class="mono ln" style="color:var(--accent-ink);font-weight:600;font-size:28px;margin-top:6px">canvy.thasala.dev/p/K7mQ2xAe</div></div>
+    </div>
+  </div>
+  <svg class="abs" width="1920" height="1080" viewBox="0 0 1920 1080">
+    <path class="fly" d="M700 720 C 900 820, 1060 700, 1150 560" pathLength="1" fill="none" stroke="#d95b35" stroke-width="6" stroke-dasharray="2 14" stroke-linecap="round" marker-end="url(#ah)"/>
+    ${arrow('M1500 262 V318')}${arrow('M1500 452 V508')}${arrow('M1580 590 C 1660 590, 1700 640, 1710 700')}${arrow('M1420 590 C 1340 590, 1300 640, 1290 700')}
+    <g class="n">${shape('pill', 1380, 160, 240, 100, 'green', 'ยื่นคำขอ')}</g>
+    <g class="n">${shape('rect', 1370, 330, 260, 120, 'blue', 'หัวหน้าตรวจ')}</g>
+    <g class="n">${shape('diamond', 1400, 515, 200, 160, 'butter', 'อนุมัติ?')}</g>
+    <g class="n">${shape('rect', 1600, 710, 240, 110, 'lilac', 'ฝ่ายบัญชี')}</g>
+    <g class="n">${shape('rect', 1160, 710, 240, 110, 'peach', 'แก้ไขเอกสาร')}</g>
+  </svg>`;
+  const nodes = [...root.querySelectorAll('.n')], ars = [...root.querySelectorAll('.ar')];
+  return (t, D) => {
+    slide(root.querySelector('.win'), seg(t, 0, .5));
+    typed(root.querySelector('.me'), 'ช่วยวาดขั้นตอนอนุมัติเอกสาร ตั้งแต่ยื่นคำขอจนฝ่ายบัญชี เป็นไดอะแกรมให้หน่อย', seg(t, .4, .4 + D * .3));
+    const d0 = .5 + D * .3, d1 = d0 + .9, dt = root.querySelector('.dt'); dt.style.opacity = seg(t, d0, d0 + .15) * (1 - seg(t, d1 - .1, d1)); dt.style.letterSpacing = 6 + Math.sin(t * 10) * 3 + 'px';
+    dt.style.display = t > d1 ? 'none' : ''; slide(root.querySelector('.ai'), seg(t, d1, d1 + .45));
+    draw(root.querySelector('.fly'), seg(t, d1 + .6, d1 + 1.2));
+    const B = d1 + 1.1, st = Math.max(.18, (D - B - .6) / 7);
+    nodes.forEach((g, i) => { const n = g.querySelector('.nd'); popAt(g, +n.dataset.cx, +n.dataset.cy, seg(t, B + i * st, B + i * st + .4)); });
+    ars.forEach((p, i) => draw(p, seg(t, B + (i + .7) * st, B + (i + .7) * st + .35)));
+  };
+};
+
+SCENES['08-cta'] = root => {
+  root.innerHTML = `
+  <svg class="abs" width="1920" height="1080" viewBox="0 0 1920 1080">
+    ${[['rect', 'blue'], ['ellipse', 'peach'], ['diamond', 'butter'], ['pill', 'green'], ['rect', 'lilac'], ['ellipse', 'green']].map(([k, f], i) => `<g class="o">${shape(k, -70, -45, 140, 90, f, '')}</g>`).join('')}
+  </svg>
+  <div class="abs" style="left:0;right:0;top:250px;display:flex;flex-direction:column;align-items:center;gap:34px">
+    <div class="lgw" style="display:flex;align-items:center;gap:26px"><span>${LOGO(1.4)}</span><span style="font-size:130px;font-weight:700;letter-spacing:-2px">canvy</span></div>
+    <div class="url mono" style="font-size:64px;font-weight:600;background:#fff;border:3px solid var(--ink);border-radius:24px;padding:18px 40px">canvy.thasala.dev</div>
+    <div class="go" style="background:var(--ink);color:#fff;border-radius:22px;padding:22px 54px;font-size:44px;font-weight:600">เริ่มวาดเลย · ฟรี →</div>
+  </div>`;
+  const os = [...root.querySelectorAll('.o')];
+  return (t, D) => {
+    os.forEach((g, i) => { const a = i / os.length * Math.PI * 2 + t * .35, r = 640 + Math.sin(t + i) * 30, x = 960 + Math.cos(a) * r * 1.05, y = 520 + Math.sin(a) * r * .62; g.setAttribute('transform', `translate(${x} ${y}) rotate(${Math.sin(t * .8 + i) * 8})`); g.style.opacity = seg(t, i * .1, .5 + i * .1) * .9; });
+    pop(root.querySelector('.lgw'), seg(t, 0, .6)); root.querySelectorAll('.lr,.lc').forEach(p => draw(p, 1));
+    pop(root.querySelector('.url'), seg(t, .5, 1.1)); pop(root.querySelector('.go'), seg(t, 1, 1.6));
+    root.querySelector('.go').style.transform += ` scale(${1 + Math.max(0, Math.sin((t - 1.6) * 4)) * .04 * (t > 1.6)})`;
+  };
+};
+
+/* ---------- player ---------- */
+const FADE = .3, scenes = []; let start = 0;
+for (const s of TIMELINE.scenes) {
+  const root = document.createElement('div'); root.className = 'scene'; stage.insertBefore(root, $('#cap'));
+  const update = (SCENES[s.id] || (() => () => {}))(root); scenes.push({ ...s, root, update, start }); start += s.len;
+}
+const TOTAL = start;
+function render(t) {
+  t = Math.min(t, TOTAL - 1e-3);
+  for (const s of scenes) {
+    const lt = t - s.start, on = lt >= -FADE && lt < s.len;
+    s.root.style.display = on ? '' : 'none'; if (!on) continue;
+    s.root.style.opacity = Math.min(seg(lt, 0, FADE), 1 - seg(lt, s.len - FADE, s.len));
+    s.update(Math.max(0, lt), s.len);
+  }
+  const s = scenes.find(x => t >= x.start && t < x.start + x.len) || scenes[scenes.length - 1], lt = t - s.start, cap = $('#cap');
+  cap.textContent = s.sub; cap.style.display = CAPTIONS ? '' : 'none';
+  cap.style.opacity = Math.min(seg(lt, TIMELINE.lead, TIMELINE.lead + .25), 1 - seg(lt, s.len - .35, s.len - .1));
+  return TOTAL;
+}
+window.render = render; window.TOTAL = TOTAL; window.SCENE_STARTS = scenes.map(s => ({ id: s.id, start: s.start, len: s.len }));
+function fitStage() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px,${(innerHeight - 1080 * k) / 2}px) scale(${k})`; }
+if (!window.CAPTURE) {
+  fitStage(); addEventListener('resize', fitStage);
+  let t = +(new URLSearchParams(location.search).get('t') || 0), playing = true, last = performance.now();
+  addEventListener('keydown', e => { if (e.key === ' ') playing = !playing; if (e.key === 'ArrowRight') t += 2; if (e.key === 'ArrowLeft') t = Math.max(0, t - 2); });
+  const loop = now => { if (playing) t += (now - last) / 1000; last = now; if (t > TOTAL) t = 0; render(t); $('#hud').textContent = `${t.toFixed(1)} / ${TOTAL.toFixed(1)} s · space ⏯ · ←/→`; requestAnimationFrame(loop); };
+  document.fonts.ready.then(() => requestAnimationFrame(loop));
+} else { $('#hud').remove(); }
+</script>
+</body>
+</html>
