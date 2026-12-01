@@ -12,3 +12,5 @@ package-lock.json
 .assetsignore
 .nojekyll
 *.sh
+
+video
