@@ -8,7 +8,7 @@ export function memKV() {
     _map: m,
     async get(k, o) { const e = m.get(k); return e ? val(e.v, typeof o === 'string' ? o : o && o.type) : null; },
     async getWithMetadata(k, o) { const e = m.get(k); return e ? { value: val(e.v, typeof o === 'string' ? o : o && o.type), metadata: e.meta || null } : { value: null, metadata: null }; },
-    async put(k, v, o = {}) { if (v instanceof ArrayBuffer || ArrayBuffer.isView(v)) v = v instanceof ArrayBuffer ? v.slice(0) : v.buffer.slice(0); m.set(k, { v, meta: o.metadata || null }); },
+    async put(k, v, o = {}) { if (v instanceof ArrayBuffer || ArrayBuffer.isView(v)) v = v instanceof ArrayBuffer ? v.slice(0) : v.buffer.slice(0); m.set(k, { v, meta: o.metadata || null, ttl: o.expirationTtl || 0 }); },
     async delete(k) { m.delete(k); },
     async list({ prefix = '', cursor, limit = 1000 } = {}) {
       const keys = [...m.keys()].filter(k => k.startsWith(prefix)).sort(), start = cursor ? +cursor : 0, page = keys.slice(start, start + limit);

@@ -61,7 +61,7 @@ export const TOOLS = [
   {
     name: 'create_diagram',
     title: 'Create a Canvy diagram',
-    description: 'Make an editable hand-drawn diagram (flowchart, process, architecture, org chart, decision tree, and with Mermaid syntax also sequence, state, mind map, ER, class, timeline, gantt, kanban and quadrant diagrams) from Canvy syntax or Mermaid syntax, in Thai or English. Returns a link that opens the diagram in the Canvy editor, where the person can edit, restyle, present and export it; plus a read-only link and an embed snippet. Example diagram: "user:Customer -> Web App -> API -(SQL)-> db:Orders". Nothing is uploaded or stored: the diagram travels inside the link.',
+    description: 'Make an editable hand-drawn diagram (flowchart, process, architecture, org chart, decision tree, and with Mermaid syntax also sequence, state, mind map, ER, class, timeline, gantt, kanban and quadrant diagrams) from Canvy syntax or Mermaid syntax, in Thai or English. Returns a short link (https://canvy.thasala.dev/p/<id>) and an edit link that open the diagram in the Canvy editor, where the person can edit, restyle, present and export it; plus a read-only link and an embed snippet. Example diagram: "user:Customer -> Web App -> API -(SQL)-> db:Orders". The edit link carries the diagram inside itself; the short link keeps a copy of the diagram text on Canvy so it can be shared anywhere.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -76,7 +76,7 @@ export const TOOLS = [
     outputSchema: {
       type: 'object',
       properties: {
-        edit_url: { type: 'string' }, view_url: { type: 'string' }, embed_html: { type: 'string' },
+        short_url: { type: 'string' }, edit_url: { type: 'string' }, view_url: { type: 'string' }, embed_html: { type: 'string' },
         boxes: { type: 'integer' }, arrows: { type: 'integer' }, warnings: { type: 'array', items: { type: 'string' } }
       },
       required: ['edit_url', 'view_url', 'embed_html']
@@ -181,6 +181,14 @@ export function commandLinks({ diagram, title, direction, style }, appUrl = APP_
     view_url: view,
     embed_html: `<iframe src="${embed.replace(/"/g, '%22')}" width="800" height="500" style="border:0;border-radius:12px" title="${safeTitle}" loading="lazy"></iframe>`
   };
+}
+
+// Puts a short link (/p/<id>, made from the diagram text) at the top of a create_diagram result.
+export function addShortLink(res, shortUrl) {
+  if (!res || res.isError || !shortUrl) return res;
+  res.structuredContent = { short_url: shortUrl, ...res.structuredContent };
+  res.content[0].text = `Short link: ${shortUrl}\n` + res.content[0].text.replace(/Give the person the edit link\..*$/, 'Give the person the short link (it opens the same diagram and is easy to share). Opening a link builds the diagram in their browser.');
+  return res;
 }
 
 function toolError(text) { return { content: [{ type: 'text', text }], isError: true }; }

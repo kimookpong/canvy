@@ -1,7 +1,7 @@
 // Canvy on Cloudflare Workers: the static site, link previews, README images, accounts (worker/cloud.mjs)
 // and the MCP server (Streamable HTTP, stateless) at POST /mcp. Add the URL as a custom connector in Claude.
 // With a Canvy API key (Authorization: Bearer cvy_…) the MCP server also offers save_diagram and list_my_diagrams.
-import { handleMessage, SERVER_INFO, TOOLS, APP_URL, ACCOUNT_TOOLS, ACCOUNT_TOOL_NAMES, callAccountTool } from '../mcp/core.mjs';
+import { handleMessage, SERVER_INFO, TOOLS, APP_URL, ACCOUNT_TOOLS, ACCOUNT_TOOL_NAMES, callAccountTool, addShortLink } from '../mcp/core.mjs';
 import { handleCloud, whoIs, createProject, updateProject, listProjects } from './cloud.mjs';
 
 const CORS = {
@@ -181,7 +181,13 @@ export default {
       const one = async m => {
         if (api && m && m.method === 'tools/call' && ACCOUNT_TOOL_NAMES.has(m.params?.name) && 'id' in m)
           return { jsonrpc: '2.0', id: m.id, result: await callAccountTool(m.params.name, m.params.arguments || {}, api) };
-        return handleMessage(m, app, api ? ACCOUNT_TOOLS : []);
+        const out = handleMessage(m, app, api ? ACCOUNT_TOOLS : []);
+        // create_diagram also gets a short link (no account needed) when storage is set up
+        if (m && m.method === 'tools/call' && m.params?.name === 'create_diagram' && out?.result && !out.result.isError && (env.CLOUD || env.PREVIEWS)) {
+          const a = m.params.arguments || {};
+          try { const r = await createProject(env, null, { src: a.diagram, title: a.title || 'Canvy diagram', dir: a.direction, style: a.style }, request); if (!r.error) addShortLink(out.result, url.origin + '/p/' + r.project.id); } catch { }
+        }
+        return out;
       };
       if (Array.isArray(msg)) {
         const out = (await Promise.all(msg.map(one))).filter(Boolean);

@@ -6,7 +6,7 @@ It has two tools:
 - `create_diagram`: takes a diagram in Canvy syntax or Mermaid, plus an optional title, direction (`LR`/`TB`) and style. Returns an edit link, a read-only link and an embed snippet.
 - `get_canvy_syntax`: returns the syntax guide.
 
-`create_diagram` stores nothing: the diagram travels inside the link (`#c=…`), and opening the link builds it in the person's browser. It accepts Canvy syntax and Mermaid flowchart, sequence, state, mind map, ER, class, timeline, gantt, kanban and quadrant diagrams.
+`create_diagram` returns an edit link with the diagram inside it (`#c=…`), plus a short link `/p/<id>`. No account is needed: the diagram text is kept on Canvy, and the link expires 400 days after its last change. The local server asks canvy.thasala.dev for the short link; `CANVY_SHORT_LINKS=0` turns that off. It accepts Canvy syntax and Mermaid flowchart, sequence, state, mind map, ER, class, timeline, gantt, kanban and quadrant diagrams.
 
 ### Saving to a Canvy account
 

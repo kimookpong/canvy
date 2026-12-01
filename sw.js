@@ -1,8 +1,8 @@
 // Canvy service worker: works offline and always serves the newest pages when online.
 // Pages: network first (revalidated, so a new deploy shows up at once), cached copy when offline.
 // Fonts and static files: served from cache, refreshed in the background.
-const VERSION = 'canvy-v15';
-const CORE = ['./', './app/', './app/diagrams.js?v=1', './app/cloud.js?v=1', './favicon.svg', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const VERSION = 'canvy-v16';
+const CORE = ['./', './app/', './app/diagrams.js?v=1', './app/cloud.js?v=2', './favicon.svg', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).catch(() => {}));
