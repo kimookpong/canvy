@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Canvy from the command line, for AI agents and scripts. No dependencies (Node 18+).
 //
-//   node canvy.mjs link  [--title T] [--dir LR|TB] [--style S] [--view] [--file F]   edit link; nothing is stored
+//   node canvy.mjs link  [--title T] [--dir LR|TB] [--style S] [--view] [--no-short] [--file F]   short link + edit link (no key needed)
 //   node canvy.mjs save  [--title T] [--dir LR|TB] [--style S] [--id ID [--overwrite]] [--file F]  save → short link
+//   node canvy.mjs save  --id ID --edit-key cve_… [--file F]                         update a link made by `link`
 //   node canvy.mjs list                                                               diagrams in the account
 //   node canvy.mjs get   --id ID                                                      one saved diagram (title, text)
 //
@@ -44,7 +45,21 @@ if (cmd === 'link') {
   checkOpts(); const d = readDiagram(), p = ['c=' + encodeURIComponent(d)];
   if (opt.title) p.push('title=' + encodeURIComponent(String(opt.title).slice(0, 120)));
   if (opt.dir) p.push('dir=' + opt.dir); if (opt.style) p.push('style=' + opt.style);
-  out({ edit_url: BASE + '/app/' + (opt.view ? '?view=1' : '') + '#' + p.join('&') });
+  const res = { edit_url: BASE + '/app/' + (opt.view ? '?view=1' : '') + '#' + p.join('&') };
+  if (!opt['no-short']) { // a short link /p/<id> needs no account; the edit key lets this script update it later
+    try {
+      const r = await fetch(BASE + '/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ diagram: d, title: opt.title || 'Canvy diagram', dir: opt.dir, style: opt.style }), signal: AbortSignal.timeout(8000) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) Object.assign(res, { short_url: j.short_url + (opt.view ? '?view=1' : ''), id: j.id, edit_key: j.edit_key }); else res.short_link_error = j.error || 'Canvy answered ' + r.status;
+    } catch (e) { res.short_link_error = 'Could not reach Canvy: ' + (e && e.message || e); }
+  }
+  out(res);
+} else if (cmd === 'save' && opt.id && typeof opt['edit-key'] === 'string') {
+  // update a link made without an account (by `link`), using the edit_key it returned
+  checkOpts(); const body = { diagram: readDiagram() }; if (opt.title) body.title = String(opt.title); if (opt.dir) body.dir = opt.dir; if (opt.style) body.style = opt.style;
+  const r = await fetch(BASE + '/api/projects/' + opt.id, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Canvy-Edit': opt['edit-key'] }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) die(`Canvy answered ${r.status}: ${j.error || r.statusText}`);
+  out({ id: j.id, title: j.title, short_url: j.short_url });
 } else if (cmd === 'save') {
   checkOpts(); const body = { diagram: readDiagram() };
   if (opt.title) body.title = String(opt.title); else if (!opt.id) body.title = 'Diagram from AI';

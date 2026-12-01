@@ -12,7 +12,12 @@ const CLOUD_TH = {
   'This browser': 'ในเบราว์เซอร์นี้', 'My account': 'ในบัญชีของฉัน', 'Diagrams in my account': 'ไดอะแกรมในบัญชี',
   'Save to my account': 'บันทึกลงบัญชี', 'Saved to your account': 'บันทึกลงบัญชีแล้ว', 'Saving to your account…': 'กำลังบันทึกลงบัญชี…',
   'Not saved to your account': 'ยังไม่ได้บันทึกลงบัญชี', 'Short link': 'ลิงก์สั้น', 'Copy short link': 'คัดลอกลิงก์สั้น', 'Copy': 'คัดลอก',
-  'Sign in with Google to save': 'เข้าสู่ระบบด้วย Google เพื่อบันทึก',
+  'Sign in with Google to save': 'เข้าสู่ระบบด้วย Google เพื่อบันทึก', 'Make short link': 'สร้างลิงก์สั้น', 'Update the short link': 'อัปเดตลิงก์สั้น', 'Move to my account': 'ย้ายเข้าบัญชีของฉัน', 'Sign in to keep it in your account': 'เข้าสู่ระบบเพื่อเก็บไว้ในบัญชี',
+  'Make a short link that always opens the newest version of this diagram. Anyone with the link can view it; only this browser can change it.': 'สร้างลิงก์สั้นที่เปิดเวอร์ชันล่าสุดของไดอะแกรมนี้เสมอ ใครมีลิงก์ก็ดูได้ แต่แก้ได้เฉพาะจากเบราว์เซอร์นี้',
+  'Anyone with this link can view the diagram. Changes you make in this browser keep updating it.': 'ใครมีลิงก์นี้ก็ดูไดอะแกรมได้ การแก้ไขในเบราว์เซอร์นี้จะอัปเดตลิงก์ให้อัตโนมัติ',
+  'Moved to your account. The short link stays the same.': 'ย้ายเข้าบัญชีแล้ว ลิงก์สั้นยังเหมือนเดิม',
+  'Saved to the short link': 'อัปเดตลิงก์สั้นแล้ว', 'Saving to the short link…': 'กำลังอัปเดตลิงก์สั้น…', 'Not saved to the short link': 'ยังไม่ได้อัปเดตลิงก์สั้น',
+  'This diagram changed somewhere else. Press Update the short link in Share to keep this version.': 'ไดอะแกรมนี้ถูกแก้จากที่อื่น กด อัปเดตลิงก์สั้น ในหน้าแชร์ เพื่อใช้เวอร์ชันนี้',
   'Save this diagram to your account to get a short link that always opens the newest version. Anyone with the link can view it; only you can change it.': 'บันทึกไดอะแกรมลงบัญชีเพื่อรับลิงก์สั้นที่เปิดเวอร์ชันล่าสุดเสมอ ใครมีลิงก์ก็ดูได้ แต่แก้ได้เฉพาะคุณ',
   'This diagram is in your account. Changes are saved there automatically.': 'ไดอะแกรมนี้อยู่ในบัญชีของคุณ การแก้ไขจะถูกบันทึกให้อัตโนมัติ',
   'API key for AI agents': 'API key สำหรับ AI agent', 'Make a key': 'สร้าง key', 'Make a new key': 'สร้าง key ใหม่', 'Remove key': 'ลบ key',
@@ -53,7 +58,7 @@ function renderAcct() {
   const b = $('#acctBtn'); if (!b) return;
   b.hidden = !cloudOn();
   $('#docTabs').hidden = !cloudOn();
-  $('#cloudShare').hidden = !cloudOn();
+  $('#cloudShare').hidden = !CLOUD.ready;
   if (!cloudOn()) return;
   const u = CLOUD.user;
   if (u) { b.classList.add('in'); b.title = u.name + (u.email ? ' · ' + u.email : ''); b.innerHTML = u.picture ? `<img src="${esc(u.picture)}" alt="" referrerpolicy="no-referrer">` : `<span class="ini">${esc((u.name || '?').slice(0, 1).toUpperCase())}</span>`; }
@@ -123,7 +128,8 @@ async function fillFrom(p, nd, owner) {
   return ok;
 }
 async function cloudOpen(id) {
-  let r; try { r = await cloudFetch('/api/projects/' + id); } catch (_) { toast(T('Could not reach Canvy. Check the connection.'), 4000); return false; }
+  const mineHere = localFor(id), hdr = mineHere && mineHere.cloud.key ? { 'X-Canvy-Edit': mineHere.cloud.key } : {};
+  let r; try { r = await cloudFetch('/api/projects/' + id, { headers: hdr }); } catch (_) { toast(T('Could not reach Canvy. Check the connection.'), 4000); return false; }
   if (!r.ok) { toast(T(r.status === 404 ? 'That diagram is gone. Its owner may have deleted it.' : 'Could not reach Canvy. Check the connection.'), 5000); return false; }
   const p = r.j;
   if (typeof MODE !== 'undefined' && MODE) { const nd = newDoc(p.title); enterReadonly(); await fillFrom(p, nd, false); return true; }
@@ -131,6 +137,7 @@ async function cloudOpen(id) {
     const local = localFor(p.id);
     if (local && local.cloud.synced >= p.updated) { if (!doc || doc.id !== local.id) { doc && save(true); doc = null; openDoc(local); } return true; }
     const nd = local || newDoc(p.title); nd.name = p.title; nd.cloud = { id: p.id, synced: p.updated };
+    if (!p.account && local && local.cloud.key) nd.cloud.key = local.cloud.key;
     if (!p.code) nd.cloud.rebuilt = true; // drawn here from text an AI saved: not a hand edit until the person changes something
     if (doc) save(true);
     await fillFrom(p, nd, true); save(true);
@@ -143,54 +150,68 @@ async function cloudOpen(id) {
   return true;
 }
 
-/* ---------- keeping a diagram in the account up to date ---------- */
+/* ---------- keeping a linked diagram up to date: in the account, or (no sign-in) through its edit key ---------- */
+const canSync = d => !!(d && d.cloud && (d.cloud.key || CLOUD.user));
+const where = (d, t) => d && d.cloud && d.cloud.key ? t.replace('your account', 'the short link') : t;
 function cloudAfterSave() {
-  if (!doc || !doc.cloud || !CLOUD.user || (typeof READONLY !== 'undefined' && READONLY)) return;
-  if (doc.cloud.stop) { savedText('Not saved to your account'); return; }
+  if (!canSync(doc) || (typeof READONLY !== 'undefined' && READONLY)) return;
+  if (doc.cloud.stop) { savedText(where(doc, 'Not saved to your account')); return; }
   clearTimeout(CLOUD.timer); CLOUD.timer = setTimeout(() => cloudSync(false), 2500);
 }
-async function cloudSync(force) {
-  const d = doc; if (!d || !d.cloud || !CLOUD.user) return false;
+async function cloudSync(force, extra) {
+  const d = doc; if (!canSync(d)) return false;
   if (CLOUD.busy) { CLOUD.again = true; return false; }
   CLOUD.busy = true;
+  const say = t => { if (doc === d) savedText(where(d, t)); };
   try {
     const code = await packDoc(), h = await pvId(code + '|' + d.name);
-    if (!force && h === d.cloud.h) { if (doc === d) savedText('Saved to your account'); return true; }
-    if (doc === d) savedText('Saving to your account…');
+    if (!force && h === d.cloud.h) { say('Saved to your account'); return true; }
+    say('Saving to your account…');
     const rebuilt = !!d.cloud.rebuilt && doc === d && !undoStack.length;
-    const body = { title: d.name, code, n: d.elements.length, style: d.style }; if (rebuilt) body.rebuilt = true;
+    const body = { title: d.name, code, n: d.elements.length, style: d.style, ...(extra || {}) }; if (rebuilt) body.rebuilt = true;
     if (!force) body.base = d.cloud.synced; else { const pv = await ensurePreview(code).catch(() => null); if (pv) body.pv = pv; }
-    const r = await cloudFetch('/api/projects/' + d.cloud.id, { method: 'PUT', body: JSON.stringify(body) });
-    if (r.status === 409) { d.cloud.stop = true; STORE.set(K.doc(d.id), d); if (doc === d) savedText('Not saved to your account'); toast(T('This diagram changed somewhere else. Reopen it from My account, or press Save to my account to keep this version.'), 7000); return false; }
+    const r = await cloudFetch('/api/projects/' + d.cloud.id, { method: 'PUT', body: JSON.stringify(body), headers: d.cloud.key ? { 'X-Canvy-Edit': d.cloud.key } : {} });
+    if (r.status === 409 && !body.claim) { d.cloud.stop = true; STORE.set(K.doc(d.id), d); say('Not saved to your account'); toast(T(d.cloud.key ? 'This diagram changed somewhere else. Press Update the short link in Share to keep this version.' : 'This diagram changed somewhere else. Reopen it from My account, or press Save to my account to keep this version.'), 7000); return false; }
     if (r.status === 404 || r.status === 403) { delete d.cloud; STORE.set(K.doc(d.id), d); if (doc === d) savedText('Saved in this browser'); return false; }
-    if (!r.ok) { if (doc === d) savedText('Not saved to your account'); return false; }
-    d.cloud = { id: d.cloud.id, synced: r.j.updated, h }; if (rebuilt) d.cloud.rebuilt = true; STORE.set(K.doc(d.id), d);
+    if (!r.ok) { say('Not saved to your account'); if (r.j.error && force) toast(r.j.error, 5000); return false; }
+    const key = r.j.account ? null : d.cloud.key;
+    d.cloud = { id: d.cloud.id, synced: r.j.updated, h }; if (key) d.cloud.key = key; if (rebuilt) d.cloud.rebuilt = true; STORE.set(K.doc(d.id), d);
     if (CLOUD.list) { const it = CLOUD.list.find(q => q.id === d.cloud.id); if (it) { it.title = d.name; it.updated = r.j.updated; } }
-    if (doc === d) savedText('Saved to your account');
+    say('Saved to your account');
     return true;
-  } catch (_) { if (doc === d) savedText('Not saved to your account'); return false; }
+  } catch (_) { say('Not saved to your account'); return false; }
   finally { CLOUD.busy = false; if (CLOUD.again) { CLOUD.again = false; cloudAfterSave(); } }
 }
+// The Share box's short-link button: make a link (signed in: in the account), move a link-only diagram into the account, or force an update.
 async function cloudSaveNew() {
-  if (!CLOUD.user) { location.href = loginUrl(); return null; }
-  if (doc.cloud) { await cloudSync(true); return shortUrl(doc.cloud.id); }
+  const c = doc.cloud;
+  if (c && c.key && !CLOUD.user && !c.stop) { if (CLOUD.login) location.href = loginUrl(); return null; }
+  if (c && c.key && CLOUD.user && !c.stop) { const ok = await cloudSync(true, { claim: true }); if (ok) { CLOUD.list = null; toast(T('Moved to your account. The short link stays the same.'), 4000); } return ok ? shortUrl(doc.cloud.id) : null; }
+  if (c) { await cloudSync(true); return shortUrl(doc.cloud.id); }
   if (!els.length) { toast(T('Nothing to export yet')); return null; }
   save(true);
   const code = await packDoc(), pv = await ensurePreview(code).catch(() => null);
   const r = await cloudFetch('/api/projects', { method: 'POST', body: JSON.stringify({ title: doc.name, code, n: els.length, style: doc.style, pv }) });
   if (!r.ok) { toast(r.j.error || T('Could not reach Canvy. Check the connection.'), 5000); return null; }
-  doc.cloud = { id: r.j.id, synced: r.j.updated, h: await pvId(code + '|' + doc.name) }; STORE.set(K.doc(doc.id), doc);
-  CLOUD.list = null; savedText('Saved to your account');
+  doc.cloud = { id: r.j.id, synced: r.j.updated, h: await pvId(code + '|' + doc.name) }; if (r.j.edit_key) doc.cloud.key = r.j.edit_key;
+  STORE.set(K.doc(doc.id), doc);
+  CLOUD.list = null; savedText(where(doc, 'Saved to your account'));
   return r.j.short_url || shortUrl(r.j.id);
 }
 function syncCloudShare() {
-  if (!cloudOn()) return;
-  const has = !!(doc && doc.cloud), btn = $('#cloudBtn');
-  $('#cloudLink').value = has ? shortUrl(doc.cloud.id) : '';
-  $('#cloudCopy').disabled = !has;
-  $('#cloudNote').textContent = T(has ? 'This diagram is in your account. Changes are saved there automatically.' : 'Save this diagram to your account to get a short link that always opens the newest version. Anyone with the link can view it; only you can change it.');
-  btn.textContent = T(!CLOUD.user ? 'Sign in with Google to save' : has ? 'Save to my account' : 'Save to my account');
-  btn.hidden = has && !doc.cloud.stop;
+  if (!CLOUD.ready) return;
+  const c = doc && doc.cloud, btn = $('#cloudBtn'), u = CLOUD.user;
+  $('#cloudLink').value = c ? shortUrl(c.id) : '';
+  $('#cloudCopy').disabled = !c;
+  $('#cloudNote').textContent = T(!c ? (u ? 'Save this diagram to your account to get a short link that always opens the newest version. Anyone with the link can view it; only you can change it.' : 'Make a short link that always opens the newest version of this diagram. Anyone with the link can view it; only this browser can change it.')
+    : c.key ? 'Anyone with this link can view the diagram. Changes you make in this browser keep updating it.' : 'This diagram is in your account. Changes are saved there automatically.');
+  let label = '', show = true;
+  if (!c) label = u ? 'Save to my account' : 'Make short link';
+  else if (c.stop) label = c.key ? 'Update the short link' : 'Save to my account';
+  else if (c.key && u) label = 'Move to my account';
+  else if (c.key && CLOUD.login) label = 'Sign in to keep it in your account';
+  else show = false;
+  btn.textContent = T(label); btn.hidden = !show;
 }
 
 /* ---------- start-up: called by the editor's boot() once storage is ready ---------- */

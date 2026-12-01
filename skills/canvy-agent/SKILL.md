@@ -9,7 +9,7 @@ Canvy (https://canvy.thasala.dev/) draws editable hand-drawn diagrams from short
 
 | Way | Needs | What the person gets |
 | --- | --- | --- |
-| **Link** | nothing | A link with the diagram inside it. Opening it builds the diagram in their browser. Nothing is stored. |
+| **Link** | nothing | A short link `https://canvy.thasala.dev/p/<id>` (the diagram text is kept on Canvy, no account, expires 400 days after its last change) plus an edit link with the diagram inside it. |
 | **Saved** | a Canvy API key (`cvy_…`) | The diagram in their Canvy account, with a short link `https://canvy.thasala.dev/p/<id>` that always opens the newest version. You can update it later by id. |
 
 Use **Saved** when the person has given you a key (MCP tools `save_diagram` / `list_my_diagrams` are available, or `CANVY_API_KEY` is set), or asks to keep, update or share a diagram long-term. Otherwise use **Link**. Never ask for or print the person's Google login; the API key is the only credential, and never echo it back in full.
@@ -21,8 +21,9 @@ Use **Saved** when the person has given you a key (MCP tools `save_diagram` / `l
 3. **Check it** against the type's rules in the reference (the first line names the type; flowcharts repeat a label to branch).
 4. **Deliver it**, first match wins:
    - MCP tool `save_diagram` is available → call it with `diagram`, `title`, `direction` (`TB`/`LR`), and `project_id` when updating. Give the short link.
-   - MCP tool `create_diagram` is available → call it; give the edit link.
-   - You can run code → `node scripts/canvy.mjs save --title "…" --file d.txt` (with `CANVY_API_KEY`) or `node scripts/canvy.mjs link --title "…" --file d.txt`. The script prints JSON with the link.
+   - MCP tool `create_diagram` is available → call it; give the `short_url` (fall back to `edit_url` if it is missing).
+   - You can run code → `node scripts/canvy.mjs save --title "…" --file d.txt` (with `CANVY_API_KEY`) or `node scripts/canvy.mjs link --title "…" --file d.txt` (no key: prints `short_url`, `id` and `edit_key`; update it later with `save --id ID --edit-key KEY`).
+   - You can make HTTP requests → `POST /api/projects` without a key gives a short link (see API below).
    - Otherwise build the link by hand: `https://canvy.thasala.dev/app/#c=<percent-encoded diagram>&title=<percent-encoded>&dir=TB`.
 5. **Answer** with the link as a Markdown link, the diagram text in a code block (so the person can tweak it), and, for saved diagrams, the id.
 

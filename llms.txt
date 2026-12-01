@@ -71,6 +71,18 @@ sequenceDiagram
 
 Full syntax with examples: https://github.com/kimookpong/canvy/blob/main/skills/canvy-agent/reference/diagram-types.md
 
+## Short links without an account
+
+`create_diagram` on the MCP server already returns `short_url`. Without MCP:
+
+```
+POST https://canvy.thasala.dev/api/projects
+{"title": "Login flow", "diagram": "<Canvy syntax or Mermaid>", "dir": "TB"}
+→ {"id": "AbCd1234", "short_url": "https://canvy.thasala.dev/p/AbCd1234", "edit_key": "cve_…"}
+```
+
+To change it later, send `PUT /api/projects/<id>` with the header `X-Canvy-Edit: <edit_key>`. The link expires 400 days after its last change.
+
 ## Saving to a Canvy account (AI agents)
 
 With an API key the person makes in Canvy (sign in → their picture → API key for AI agents):

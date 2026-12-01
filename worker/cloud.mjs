@@ -3,7 +3,8 @@
 //   sess:<sha(token)>  -> { sub }                       session cookie, 30 days
 //   user:<sub>         -> { sub, email, name, picture, created, tok, count }
 //   tok:<sha(key)>     -> sub                           API key (shown to the person once; only its hash is kept)
-//   proj:<id>          -> { id, owner, title, code, src, dir, style, pv, n, edited, created, updated }
+//   proj:<id>          -> { id, owner, title, code, src, dir, style, pv, n, edited, created, updated, kh }
+//     owner null = made without signing in: kh is the hash of its edit key, and it expires 400 days after its last change
 //     src = text an AI agent saved; code = the drawing from the editor; edited = the owner changed it by hand
 //   own:<sub>:<id>     -> ''  with metadata { t, u, n } so a person's list is one KV list call
 // Secrets (wrangler secret put): GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET. Without them sign-in is simply off.
@@ -97,66 +98,99 @@ function clean(body, partial) {
   if (body.n !== undefined) o.n = Math.max(0, Math.min(1e5, body.n | 0));
   return o;
 }
-export async function createProject(env, sub, body) {
+// Diagrams without an account get a short link too. Whoever made one holds a private edit key (cve_…, only its hash is
+// stored) to keep updating it; it expires after ANON_TTL without changes, and signing in can move it into an account.
+const ANON_TTL = 60 * 60 * 24 * 400, ANON_PER_HOUR = 60;
+const EDIT_RE = /^cve_[A-Za-z0-9]{32}$/;
+const editHash = k => sha('canvy-edit|' + k);
+async function anonAllowed(env, request) {
+  const kv = kvOf(env), ip = (request && request.headers.get('CF-Connecting-IP')) || 'local', k = 'rl:' + ip + ':' + Math.floor(Date.now() / 36e5);
+  const n = +(await kv.get(k) || 0); if (n >= ANON_PER_HOUR) return false;
+  await kv.put(k, String(n + 1), { expirationTtl: 3700 }); return true;
+}
+const putProj = (kv, p) => kv.put('proj:' + p.id, JSON.stringify(p), p.owner ? {} : { expirationTtl: ANON_TTL });
+export async function createProject(env, sub, body, request) {
   const kv = kvOf(env), o = clean(body, false); if (o.error) return { status: 400, error: o.error };
   if (o.code == null && o.src == null) return { status: 400, error: 'send code (from the editor) or diagram (Canvy syntax / Mermaid)' };
-  const user = await kv.get('user:' + sub, { type: 'json' }); if (!user) return { status: 401, error: 'Sign in again' };
-  if ((user.count || 0) >= MAX_PROJECTS) return { status: 409, error: `An account can keep ${MAX_PROJECTS} diagrams. Delete some first.` };
+  let user = null, editKey = null;
+  if (sub) {
+    user = await kv.get('user:' + sub, { type: 'json' }); if (!user) return { status: 401, error: 'Sign in again' };
+    if ((user.count || 0) >= MAX_PROJECTS) return { status: 409, error: `An account can keep ${MAX_PROJECTS} diagrams. Delete some first.` };
+  } else {
+    if (!await anonAllowed(env, request)) return { status: 429, error: 'Too many new links from here. Try again in an hour.' };
+    editKey = 'cve_'; for (const b of crypto.getRandomValues(new Uint8Array(32))) editKey += B62[b % 62];
+  }
   let id = newId(); for (let i = 0; i < 3 && await kv.get('proj:' + id); i++) id = newId();
-  const now = Date.now(), p = { id, owner: sub, code: null, src: null, dir: null, style: null, pv: null, n: 0, ...o, edited: o.code != null, created: now, updated: now };
-  await kv.put('proj:' + id, JSON.stringify(p));
-  await kv.put(`own:${sub}:${id}`, '', { metadata: { t: p.title, u: p.updated, n: p.n } });
-  user.count = (user.count || 0) + 1; await kv.put('user:' + sub, JSON.stringify(user));
-  return { status: 201, project: p };
+  const now = Date.now(), p = { id, owner: sub || null, code: null, src: null, dir: null, style: null, pv: null, n: 0, ...o, edited: o.code != null, created: now, updated: now };
+  if (editKey) p.kh = await editHash(editKey);
+  await putProj(kv, p);
+  if (sub) {
+    await kv.put(`own:${sub}:${id}`, '', { metadata: { t: p.title, u: p.updated, n: p.n } });
+    user.count = (user.count || 0) + 1; await kv.put('user:' + sub, JSON.stringify(user));
+  }
+  return { status: 201, project: p, editKey };
 }
-export async function updateProject(env, sub, id, body) {
+async function mayEdit(p, sub, editKey) { return (sub && p.owner === sub) || (!p.owner && !!p.kh && EDIT_RE.test(editKey || '') && await editHash(editKey) === p.kh); }
+export async function updateProject(env, sub, id, body, editKey) {
   const kv = kvOf(env); if (!PID_RE.test(id)) return { status: 404, error: 'Not found' };
   const p = await kv.get('proj:' + id, { type: 'json' });
   if (!p) return { status: 404, error: 'Not found' };
-  if (p.owner !== sub) return { status: 403, error: 'This diagram belongs to someone else' };
+  if (!await mayEdit(p, sub, editKey)) return { status: 403, error: 'This diagram belongs to someone else' };
   const o = clean(body, true); if (o.error) return { status: 400, error: o.error };
   if (body.base !== undefined && body.base !== p.updated) return { status: 409, error: 'Changed somewhere else since you opened it', project: meta(p) };
   if (o.src !== undefined && o.code === undefined) o.code = null; // a new text diagram: browsers rebuild it from src
   if (o.code) o.edited = !body.rebuilt; else if (o.src !== undefined) o.edited = false;
+  // signing in moves a link-only diagram into the account; its short link stays the same
+  let claimed = false;
+  if (body.claim && sub && !p.owner) {
+    const user = await kv.get('user:' + sub, { type: 'json' }); if (!user) return { status: 401, error: 'Sign in again' };
+    if ((user.count || 0) >= MAX_PROJECTS) return { status: 409, error: `An account can keep ${MAX_PROJECTS} diagrams. Delete some first.` };
+    p.owner = sub; delete p.kh; user.count = (user.count || 0) + 1; await kv.put('user:' + sub, JSON.stringify(user)); claimed = true;
+  }
   Object.assign(p, o, { updated: Math.max(Date.now(), p.updated + 1) });
-  await kv.put('proj:' + id, JSON.stringify(p));
-  await kv.put(`own:${sub}:${id}`, '', { metadata: { t: p.title, u: p.updated, n: p.n || 0 } });
-  return { status: 200, project: p };
+  await putProj(kv, p);
+  if (p.owner) await kv.put(`own:${p.owner}:${id}`, '', { metadata: { t: p.title, u: p.updated, n: p.n || 0 } });
+  return { status: 200, project: p, claimed };
 }
 export async function listProjects(env, sub) {
   const kv = kvOf(env), out = []; let cursor;
   do { const r = await kv.list({ prefix: `own:${sub}:`, cursor }); for (const k of r.keys) { const m = k.metadata || {}; out.push({ id: k.name.split(':')[2], title: m.t || 'Untitled diagram', updated: m.u || 0, n: m.n || 0 }); } cursor = r.list_complete ? null : r.cursor; } while (cursor);
   return out.sort((a, b) => b.updated - a.updated);
 }
-async function deleteProject(env, sub, id) {
+async function deleteProject(env, sub, id, editKey) {
   const kv = kvOf(env), p = PID_RE.test(id) && await kv.get('proj:' + id, { type: 'json' });
   if (!p) return { status: 404, error: 'Not found' };
-  if (p.owner !== sub) return { status: 403, error: 'This diagram belongs to someone else' };
-  await kv.delete('proj:' + id); await kv.delete(`own:${sub}:${id}`);
-  const user = await kv.get('user:' + sub, { type: 'json' }); if (user) { user.count = Math.max(0, (user.count || 1) - 1); await kv.put('user:' + sub, JSON.stringify(user)); }
+  if (!await mayEdit(p, sub, editKey)) return { status: 403, error: 'This diagram belongs to someone else' };
+  await kv.delete('proj:' + id);
+  if (p.owner) {
+    await kv.delete(`own:${p.owner}:${id}`);
+    const user = await kv.get('user:' + p.owner, { type: 'json' }); if (user) { user.count = Math.max(0, (user.count || 1) - 1); await kv.put('user:' + p.owner, JSON.stringify(user)); }
+  }
   return { status: 200 };
 }
-const projOut = (p, url, me) => ({ ...meta(p), code: p.code || null, src: p.src || null, pv: p.pv || null, edited: !!p.edited, mine: !!me && me.sub === p.owner, short_url: url.origin + '/p/' + p.id });
+const projOut = (p, url, mine) => ({ ...meta(p), code: p.code || null, src: p.src || null, pv: p.pv || null, edited: !!p.edited, mine: !!mine, account: !!p.owner, short_url: url.origin + '/p/' + p.id });
 
 async function projects(request, env, url, rest) {
-  const me = await whoIs(request, env), m = request.method;
+  const me = await whoIs(request, env), m = request.method, editKey = request.headers.get('X-Canvy-Edit') || '';
   // reading one diagram needs only its link
   if (rest && (m === 'GET' || m === 'HEAD')) {
     const p = PID_RE.test(rest) && await kvOf(env).get('proj:' + rest, { type: 'json' });
-    return p ? json(projOut(p, url, me)) : fail(404, 'Not found');
+    return p ? json(projOut(p, url, await mayEdit(p, me && me.sub, editKey))) : fail(404, 'Not found');
   }
-  if (!me) return fail(401, 'Sign in first (or send an API key: Authorization: Bearer cvy_…)');
-  if (me.via === 'cookie' && m !== 'GET' && !sameOrigin(request, url)) return fail(403, 'Forbidden');
-  if (!rest && m === 'GET') return json({ projects: await listProjects(env, me.sub) });
+  if (me && me.via === 'cookie' && m !== 'GET' && !sameOrigin(request, url)) return fail(403, 'Forbidden');
+  if (!rest && m === 'GET') return me ? json({ projects: await listProjects(env, me.sub) }) : fail(401, 'Sign in first (or send an API key: Authorization: Bearer cvy_…)');
   let body = {};
   if (m === 'POST' || m === 'PUT') { const t = await request.text(); if (t.length > MAX_CODE + 30000) return fail(413, 'Too large'); try { body = JSON.parse(t || '{}'); } catch { return fail(400, 'Send JSON'); } if (body.diagram !== undefined && body.src === undefined) body.src = body.diagram; if (body.direction !== undefined && body.dir === undefined) body.dir = body.direction; }
   let r;
-  if (!rest && m === 'POST') r = await createProject(env, me.sub, body);
-  else if (rest && m === 'PUT') r = await updateProject(env, me.sub, rest, body);
-  else if (rest && m === 'DELETE') { if (me.via !== 'cookie') return fail(403, 'Delete diagrams in Canvy itself; API keys cannot delete'); r = await deleteProject(env, me.sub, rest); }
+  // no sign-in and no key: a link-only diagram (POST), or changing one with its edit key
+  if (!rest && m === 'POST') r = await createProject(env, me && !body.anonymous ? me.sub : null, body, request);
+  else if (rest && m === 'PUT') { if (!me && !editKey) return fail(401, 'Sign in, or send the edit key (X-Canvy-Edit) you got when the link was made'); r = await updateProject(env, me && me.sub, rest, body, editKey); }
+  else if (rest && m === 'DELETE') { if (me && me.via !== 'cookie') return fail(403, 'Delete diagrams in Canvy itself; API keys cannot delete'); r = await deleteProject(env, me && me.sub, rest, editKey); }
   else return new Response('Method Not Allowed', { status: 405 });
   if (r.error) return json({ error: r.error, project: r.project }, r.status);
-  return json(r.project ? projOut(r.project, url, me) : { ok: true }, r.status);
+  if (!r.project) return json({ ok: true }, r.status);
+  const out = projOut(r.project, url, true); if (r.editKey) out.edit_key = r.editKey;
+  return json(out, r.status);
 }
 
 // ---------- API keys for AI agents ----------

@@ -68,7 +68,9 @@ Type or paste Mermaid with one of these first lines (or pick one in **Insert →
 
 Arrows can now also end in ▷ ◆ ◇ (the arrow-ends button cycles through them). When `a -> b` and `b -> a` both exist, the second arrow bows so the two labels stay apart.
 
-### Accounts, saved diagrams and short links
+### Short links, accounts and saved diagrams
+
+**Anyone can make a short link**, signed in or not: **Share → Make short link** gives `https://canvy.thasala.dev/p/<id>`. Without an account, the browser that made the link keeps a private edit key, so later edits there keep updating the same link. A link without an account expires 400 days after its last change. One address can make up to 60 new links an hour. After signing in, **Move to my account** keeps the same link.
 
 Sign in with Google (top right) to keep diagrams in your account:
 

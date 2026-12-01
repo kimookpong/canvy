@@ -11,7 +11,7 @@ Canvy (https://canvy.thasala.dev/) is a free hand-drawn diagram editor in Thai a
 
 1. Work out the boxes and arrows from the request. Keep labels to 1–4 words, in the language the person used.
 2. Write it in Canvy syntax (below). Mermaid `flowchart` syntax is also accepted.
-3. If the Canvy connector is available (tool `create_diagram`), call it with `diagram`, `title`, and `direction` (`TB` for org charts, approvals and long processes; `LR` otherwise). Give the person the edit link it returns.
+3. If the Canvy connector is available (tool `create_diagram`), call it with `diagram`, `title`, and `direction` (`TB` for org charts, approvals and long processes; `LR` otherwise). Give the person the short link it returns (`short_url`, `https://canvy.thasala.dev/p/<id>`), or the edit link if there is no short link.
 4. Otherwise, build the link yourself:
    `https://canvy.thasala.dev/app/#c=<diagram>&title=<title>&dir=<LR|TB>`
    - If you can run code, use `encodeURIComponent` (JS) or `urllib.parse.quote(s, safe='')` (Python) on `diagram` and `title`.

@@ -95,6 +95,27 @@ check('mcp: list_my_diagrams', listed.result?.structuredContent?.projects?.lengt
 await js(A.session, 'DELETE', '/api/key');
 { const r = await mcp({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, 'Bearer ' + key); check('key: removed key stops working', r.status === 401); }
 
+// short links without signing in
+const anonPost = (body, h = {}) => call('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: JSON.stringify(body) });
+const an = await (await anonPost({ title: 'No account', code: 'zAnon' })).json();
+check('anon: anyone can make a short link and gets an edit key', /^[A-Za-z0-9]{8}$/.test(an.id) && /^cve_[A-Za-z0-9]{32}$/.test(an.edit_key || '') && an.account === false && an.short_url === O + '/p/' + an.id);
+check('anon: stored with an expiry, key kept only as a hash', env.PREVIEWS._map.get('proj:' + an.id).ttl > 0 && !env.PREVIEWS._map.get('proj:' + p1.id).ttl && !JSON.stringify(env.PREVIEWS._map.get('proj:' + an.id).v).includes(an.edit_key));
+{ const r = await call('/api/projects/' + an.id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{"code":"zX"}' }); check('anon: changing it needs the edit key', r.status === 401); }
+{ const r = await call('/api/projects/' + an.id, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Canvy-Edit': 'cve_' + 'a'.repeat(32) }, body: '{"code":"zX"}' }); check('anon: a wrong edit key is refused', r.status === 403); }
+{ const r = await call('/api/projects/' + an.id, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Canvy-Edit': an.edit_key }, body: JSON.stringify({ code: 'zAnon2', base: an.updated }) }); const j = await r.json(); check('anon: the edit key updates it in place', r.status === 200 && j.code === 'zAnon2' && j.id === an.id); }
+{ const g = await (await call('/api/projects/' + an.id, { headers: { 'X-Canvy-Edit': an.edit_key } })).json(), g2 = await (await call('/api/projects/' + an.id)).json(); check('anon: mine only with the edit key', g.mine === true && g2.mine === false); }
+{ const r = await js(B.session, 'PUT', '/api/projects/' + an.id, { code: 'zSteal', claim: true }); check('anon: signing in alone cannot claim it', r.status === 403); }
+{ const r = await js(B.session, 'PUT', '/api/projects/' + an.id, { code: 'zMine', claim: true }, { 'X-Canvy-Edit': an.edit_key }); const j = await r.json(); const l = await (await js(B.session, 'GET', '/api/projects')).json();
+  check('anon: with the key, signing in moves it into the account (same link)', r.status === 200 && j.account === true && j.id === an.id && l.projects.some(p => p.id === an.id)); }
+{ const r = await call('/api/projects/' + an.id, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Canvy-Edit': an.edit_key }, body: '{"code":"zOld"}' }); check('anon: once claimed, the old edit key stops working', r.status === 403); }
+{ const sd = await (await anonPost({ diagram: 'a -> b', title: 'AI link' })).json(); check('anon: text diagrams too (agents without a key)', sd.src === 'a -> b' && sd.code === null); }
+{ const r = await (await mcp({ jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'create_diagram', arguments: { diagram: 'mindmap\n  root((x))', title: 'MM' } } })).json(); const sc = r.result.structuredContent;
+  const p = sc.short_url && await (await call('/api/projects/' + sc.short_url.split('/p/')[1])).json();
+  check('mcp: create_diagram returns a short link without a key', /\/p\/[A-Za-z0-9]{8}$/.test(sc.short_url || '') && r.result.content[0].text.startsWith('Short link: ') && sc.edit_url.includes('#c=') && p.src.startsWith('mindmap') && p.title === 'MM'); }
+{ const env2 = { PREVIEWS: memKV() }; let last; for (let i = 0; i < 61; i++) last = await worker.fetch(new Request(O + '/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '9.9.9.9' }, body: '{"diagram":"a -> b"}' }), env2);
+  const other = await worker.fetch(new Request(O + '/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '8.8.8.8' }, body: '{"diagram":"a -> b"}' }), env2);
+  check('anon: at most 60 new links an hour from one address', last.status === 429 && other.status === 201); }
+
 // delete + sign out
 { const r = await js(A.session, 'DELETE', '/api/projects/' + p1.id); const g = await call('/api/projects/' + p1.id); check('projects: owner deletes', r.status === 200 && g.status === 404); }
 { const r = await js(A.session, 'POST', '/auth/logout'); const m = await (await call('/api/me', { headers: { Cookie: A.session } })).json(); check('logout: ends the session', r.status === 200 && m.user === null); }

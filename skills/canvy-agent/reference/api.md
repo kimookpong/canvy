@@ -4,6 +4,14 @@ Base `https://canvy.thasala.dev`. Every call sends `Authorization: Bearer cvy_�
 sign in with Google → their picture → API key for AI agents). Bodies are JSON. Keys can save, update, list and read
 the owner's diagrams; they cannot make more keys or delete diagrams.
 
+## Short links without a key
+
+`POST /api/projects` without `Authorization` takes the same fields as below. It returns `201` with
+`{ id, short_url, edit_key: "cve_…", account: false, … }`. The response is the only place `edit_key` appears, so keep it.
+`PUT /api/projects/<id>` with the header `X-Canvy-Edit: <edit_key>` updates it. These links expire 400 days after their
+last change. One address can make up to 60 an hour (then `429`). If the person signs in and the browser that holds the key
+sends `{"claim": true}`, the link moves into their account and keeps its address.
+
 ## Save a new diagram
 
 `POST /api/projects`

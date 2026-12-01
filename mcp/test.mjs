@@ -11,7 +11,7 @@ let failed = 0;
 const check = (name, cond, extra = '') => { console.log((cond ? 'ok   ' : 'FAIL ') + name + (cond ? '' : '  ' + extra)); if (!cond) failed++; };
 
 function stdioSession(cmd, args) {
-  const p = spawn(cmd, args, { stdio: ['pipe', 'pipe', 'pipe'] });
+  const p = spawn(cmd, args, { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, CANVY_SHORT_LINKS: '0' } });
   let buf = ''; const waiting = new Map();
   p.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (!line.trim()) continue; const m = JSON.parse(line); const w = waiting.get(m.id); if (w) { waiting.delete(m.id); w(m); } } });
   let n = 0;
