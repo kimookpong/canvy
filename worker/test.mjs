@@ -1,7 +1,8 @@
 // Tests for Canvy accounts in the Worker: Google sign-in, projects, short links, API keys and the MCP account tools.
 // Run: node worker/test.mjs   (no network: Google and Workers KV are stood in for by worker/testkit.mjs)
 import worker from './index.mjs';
-import { memKV, fakeGoogle } from './testkit.mjs';
+import { memKV, fakeGoogle, memDO, fakeModel, sse } from './testkit.mjs';
+import { AiQuota } from './ai.mjs';
 
 let failed = 0;
 const check = (name, cond, extra = '') => { console.log((cond ? 'ok   ' : 'FAIL ') + name + (cond ? '' : '  ' + extra)); if (!cond) failed++; };
@@ -121,6 +122,45 @@ check('anon: stored with an expiry, key kept only as a hash', env.PREVIEWS._map.
 { const r = await js(A.session, 'POST', '/auth/logout'); const m = await (await call('/api/me', { headers: { Cookie: A.session } })).json(); check('logout: ends the session', r.status === 200 && m.user === null); }
 // old routes still work
 { const r = await call('/api/share?id=0000000000000000', { method: 'PUT', body: 'zz' }); check('share route still answers', r.status === 409 || r.status === 400); }
+
+// the default AI for the chat panel
+{ const base = 'https://api.opentyphoon.ai/v1', asked = []; let mode = 'ok';
+  const stop = fakeModel(base, (body, req) => { asked.push({ body, req }); if (mode === 'ok') return new Response(sse('สวัสดี'), { headers: { 'Content-Type': 'text/event-stream' } }); if (mode === 'throw') throw new TypeError('down'); return new Response('secret detail', { status: mode }); });
+  const quota = () => memDO(AiQuota), on = { AI_ENABLED: '1', TYPHOON_API_KEY: 'tk-secret', AI_DAILY_ANON: '3', AI_DAILY_USER: '5' };
+  const ask = (e, body, headers = {}) => worker.fetch(new Request(O + '/api/ai/chat', { method: 'POST', headers: { Origin: O, 'Content-Type': 'application/json', 'CF-Connecting-IP': '1.1.1.1', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) }), e);
+  const hi = { messages: [{ role: 'user', content: 'hi' }] }, state = async (e, h = {}) => (await worker.fetch(new Request(O + '/api/ai', { headers: { 'CF-Connecting-IP': '1.1.1.1', ...h } }), e)).json();
+
+  for (const [n, e] of [['no key', { AI_ENABLED: '1', AI_QUOTA: quota() }], ['not enabled', { ...on, AI_ENABLED: '0', AI_QUOTA: quota() }]]) {
+    const r = await ask({ ...env, ...e }, hi); check(`ai: off with ${n}`, r.status === 503 && (await state({ ...env, ...e })).enabled === false && asked.length === 0); }
+
+  const e1 = { ...env, ...on, AI_QUOTA: quota() }, s0 = await state(e1);
+  check('ai: says it is on, which model and how many are left', s0.enabled && s0.model === 'typhoon-v2.5-30b-a3b-instruct' && s0.left === 3 && s0.limit === 3);
+  const r1 = await ask(e1, { messages: [{ role: 'user', content: 'วาด flow' }], diagram: '- box: Cart', model: 'gpt-x', max_tokens: 99999 }), t1 = await r1.text();
+  check('ai: streams the reply', r1.status === 200 && /event-stream/.test(r1.headers.get('Content-Type')) && t1.includes('[DONE]') && r1.headers.get('X-Canvy-Left') === '2');
+  const b1 = asked[0].body;
+  check('ai: model, length and instructions are ours, not the caller\'s', b1.model === 'typhoon-v2.5-30b-a3b-instruct' && b1.max_tokens === 2048 && b1.messages[0].role === 'system' && b1.messages[0].content.includes('- box: Cart') && b1.messages.length === 2);
+  check('ai: the key goes to the model and never back', asked[0].req.headers.Authorization === 'Bearer tk-secret' && !t1.includes('tk-secret') && !JSON.stringify([...r1.headers]).includes('tk-secret'));
+
+  const n0 = asked.length, bad = await Promise.all([{ messages: [{ role: 'system', content: 'x' }, { role: 'user', content: 'x' }] }, { messages: [] }, { messages: [{ role: 'assistant', content: 'x' }] }, { messages: [{ role: 'user', content: 'x'.repeat(9000) }] }, 'null', '{'].map(b => ask(e1, b)));
+  check('ai: bad requests are refused', bad.every(r => r.status === 400) && asked.length === n0 && (await state(e1)).left === 2);
+  check('ai: too long is refused', (await ask(e1, 'x'.repeat(500000))).status === 413);
+  check('ai: other sites and scripts without an Origin are refused', (await ask(e1, hi, { Origin: 'https://evil.example' })).status === 403 && (await worker.fetch(new Request(O + '/api/ai/chat', { method: 'POST', body: JSON.stringify(hi) }), e1)).status === 403);
+
+  const e2 = { ...env, ...on, AI_QUOTA: quota() }, many = await Promise.all(Array.from({ length: 20 }, () => ask(e2, hi)));
+  check('ai: 20 questions at once cannot pass a limit of 3', many.filter(r => r.status === 200).length === 3 && many.filter(r => r.status === 429).length === 17, many.map(r => r.status).join());
+  check('ai: the limit is per person', (await ask({ ...e2 }, hi, { 'CF-Connecting-IP': '2.2.2.2' })).status === 200);
+  const signed = await signIn('alice'); check('ai: signing in gives a larger limit', (await state(e2, { Cookie: signed.session })).left === 5);
+
+  const e3 = { ...env, ...on, AI_DAILY_ANON: '100', AI_QUOTA: quota() }, burst = await Promise.all(Array.from({ length: 12 }, (_, i) => ask(e3, hi, { 'CF-Connecting-IP': '3.3.3.' + i })));
+  const busy = burst.find(r => r.status === 429); check('ai: everyone together stays under the provider\'s limit', burst.filter(r => r.status === 200).length <= 4 && busy && (await busy.json()).code === 'busy');
+
+  const e4 = { ...env, ...on, AI_QUOTA: quota() }; const codes = [];
+  for (const m of [500, 429, 'throw']) { mode = m; const r = await ask(e4, hi), j = await r.text(); codes.push(r.status + (/secret/.test(j) ? 'LEAK' : '')); }
+  mode = 'ok'; check('ai: a failed answer is not counted and shows no details', codes.join() === '502,429,502' && (await state(e4)).left === 3, codes.join());
+
+  const obj = e4.AI_QUOTA._objs.get('all'); obj._storage._map.set('d:2020-01-01:aold', 9); await ask(e4, hi); await obj.alarm();
+  check('ai: counts of past days are forgotten, today\'s are kept', !obj._storage._map.has('d:2020-01-01:aold') && obj._storage._map.size === 1);
+  stop(); }
 
 restore();
 console.log(failed ? `\n${failed} failed` : '\nall passed');

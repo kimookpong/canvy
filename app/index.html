@@ -325,6 +325,54 @@ body.embed .zoom{bottom:14px}
   .ibtn .k{display:none}
   .fly{left:12px!important;top:auto!important;bottom:170px}
 }
+/* AI chat (app/chat.js) */
+.chat{position:fixed;z-index:16;top:62px;right:12px;bottom:14px;width:372px;display:flex;flex-direction:column;overflow:hidden}
+.chat[hidden],.chat [hidden]{display:none!important}
+.chat header{display:flex;align-items:center;gap:2px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line)}
+.chat header h3{margin:0;font:600 19px var(--hand);flex:1}
+.chat .ibtn[aria-pressed=true],#btnChat.on{background:var(--accent-soft);color:var(--accent-ink)}
+.chat .ibtn{width:32px;height:32px}
+#chatTalk{flex:1;min-height:0;display:flex;flex-direction:column}
+#chatLog{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
+.chat .hello{margin:auto 0;text-align:center;padding:0 10px}.chat .hello h4{margin:0 0 6px;font:600 20px var(--hand)}
+.chat .hello p,.chatok p{margin:0 0 14px;color:var(--muted);line-height:1.55}
+.chat .ideas{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.chat .ideas button{border:1px solid var(--line-2);border-radius:999px;padding:6px 12px;font-size:13px}.chat .ideas button:hover{border-color:#aaa397}
+.chat .me{align-self:flex-end;max-width:88%;background:var(--accent-soft);border-radius:14px;padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.chat .ai{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.chat .txt{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}.chat .txt code{font:12.5px var(--mono);background:#f5f2ec;border-radius:5px;padding:1px 4px}
+.chat .wait{color:var(--muted)}.chat small{color:var(--muted);font-size:12px}
+.chat .card{border:1px solid var(--line-2);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.chat .pv{border-radius:8px;overflow:hidden}.chat .bad{margin:0;color:#b4381a}
+.chat .diff{list-style:none;margin:0;padding:0;font-size:13px;line-height:1.55;max-height:190px;overflow:auto}
+.chat .diff li{padding-left:18px;position:relative;overflow-wrap:anywhere}.chat .diff li::before{content:attr(data-s);position:absolute;left:3px;font:600 13px var(--mono)}
+.chat .diff .add::before{color:#1f7a3d}.chat .diff .del::before{color:#b4381a}.chat .diff .del{color:var(--muted);text-decoration:line-through}
+.chat .acts{display:flex;flex-wrap:wrap;gap:6px}
+.chat pre{margin:0;max-height:200px;overflow:auto;font:12px/1.5 var(--mono);background:#faf8f4;border-radius:8px;padding:9px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.chat .oops{display:flex;align-items:center;gap:10px;color:#b4381a;line-height:1.5}.chat .oops span{flex:1}.chat .oops .btn{color:var(--ink)}
+.chatok{padding:14px;border-top:1px solid var(--line)}.chatok b{display:block;margin-bottom:4px}
+#chatForm{margin:0 10px 10px;border:1px solid var(--line-2);border-radius:12px;padding:8px}#chatForm:focus-within{border-color:var(--accent)}
+#chatIn{display:block;width:100%;border:0;outline:0;background:transparent;resize:none;height:62px;padding:2px 4px;line-height:1.5}
+#chatForm .foot{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}#chatWho{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#chatLeft{flex:1;white-space:nowrap}
+#chatSet{flex:1;min-height:0;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+#chatSet h4{margin:0;font-size:14px}#chatSet p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.55}
+#chatSet .pick{display:flex;gap:10px;align-items:flex-start;cursor:pointer}#chatSet .pick small{display:block;margin-top:2px;line-height:1.5}
+#aiFields{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
+#aiFields label{display:block;font-size:12.5px;font-weight:600}#aiFields input{display:block;width:100%;height:36px;margin-top:4px;border:1px solid var(--line-2);border-radius:9px;padding:0 10px;background:#fff;font:400 13px var(--mono)}
+#aiMsg{min-height:1.5em}#aiMsg.bad{color:#b4381a}
+body.readonly .chat,body.readonly #btnChat,body.presenting .chat{display:none!important}
+@media (min-width:901px){
+  body.chat-open:not(.presenting) .undo,body.chat-open:not(.presenting) .minimap{right:396px}
+  body.chat-open:not(.presenting) .cmd{left:calc((100% - 384px)/2);width:min(660px,calc(100% - 744px))}
+  body.chat-open:not(.presenting) .help,body.chat-open:not(.presenting) .toast{left:calc((100% - 384px)/2)}
+  body.chat-open:not(.presenting) .help{max-width:calc(100% - 408px)}
+  body.chat-open:not(.presenting) .empty{right:384px}
+}
+@media (min-width:901px) and (max-width:1180px){
+  body.chat-open:not(.presenting) .cmd{bottom:66px;width:calc(100% - 408px)}
+  body.chat-open:not(.presenting) .minimap{bottom:122px}body.chat-open:not(.presenting) .toast,body.chat-open:not(.presenting) .help{bottom:126px}
+}
+@media (max-width:900px){.chat{z-index:24;top:auto;left:12px;right:12px;bottom:12px;width:auto;height:min(68vh,620px)}}
 /* accounts (app/cloud.js) */
 .btn.acct{padding:0 10px;gap:6px}.btn.acct.in{padding:0;width:36px;justify-content:center;overflow:hidden;border-radius:50%}
 .btn.acct img{width:34px;height:34px;border-radius:50%;display:block}.btn.acct .ini{font-weight:700}
@@ -373,6 +421,7 @@ body.readonly .acct,body.readonly .acctpop,.btn[hidden],#docTabs[hidden]{display
     <div class="panel rbar">
       <button class="btn ghost sm hide-sm" id="btnTidy" title="Tidy up — Shift T">Tidy</button>
       <button class="btn ghost sm hide-sm" id="btnHist" title="Version history">History</button>
+      <button class="btn ghost sm" id="btnChat" title="AI chat — Shift C" aria-expanded="false" aria-controls="chatPanel">AI</button>
       <button class="btn ghost sm" id="btnPresent" title="Present — Shift P">Present</button>
     </div>
     <button class="btn acct" id="acctBtn" hidden title="Sign in"></button>
@@ -545,6 +594,34 @@ body.readonly .acct,body.readonly .acctpop,.btn[hidden],#docTabs[hidden]{display
   <div class="list" id="libList" style="padding:0"></div>
 </div>
 
+<!-- AI chat (app/chat.js) -->
+<section class="panel chat" id="chatPanel" aria-label="AI chat" hidden>
+  <header><h3>AI chat</h3>
+    <button class="ibtn" id="chatNew" title="New chat"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    <button class="ibtn" id="chatGear" title="AI settings" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2.5 5h6M12 5h1.5M2.5 11H4M7.5 11h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10.2" cy="5" r="1.7" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.8" cy="11" r="1.7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+    <button class="ibtn" id="chatX" title="Close chat">✕</button></header>
+  <div id="chatTalk">
+    <div id="chatLog" role="log" tabindex="0" aria-label="AI chat"></div>
+    <div class="chatok" id="chatOk" hidden><b>Before you start</b><p>Your messages and the text in this diagram go through Canvy to Typhoon (SCB DataX), which may use them to improve its models. Do not include personal or confidential information.</p><button class="btn dark sm" id="chatOkBtn">I understand</button></div>
+    <form id="chatForm" hidden><textarea id="chatIn" maxlength="8000" placeholder="Ask, or describe a diagram…" aria-label="Message to the AI"></textarea>
+      <div class="foot"><span id="chatWho" class="no-i18n"></span><span id="chatLeft"></span><button class="btn sm dark" id="chatGo">Send</button><button type="button" class="btn sm" id="chatStop" hidden>Stop</button></div></form>
+  </div>
+  <form id="chatSet" hidden autocomplete="off">
+    <h4>Which AI answers</h4>
+    <label class="pick"><input type="radio" name="aiPick" id="aiDefault"><span>Canvy’s AI<small id="aiDefaultNote"></small></span></label>
+    <label class="pick"><input type="radio" name="aiPick" id="aiOwn"><span>My own AI<small>Any service that is OpenAI-compatible, including one on this computer.</small></span></label>
+    <div id="aiFields">
+      <label for="aiBase">Base URL</label><input id="aiBase" inputmode="url" spellcheck="false" autocapitalize="off" placeholder="https://api.example.com/v1">
+      <label for="aiKey">API key</label><input id="aiKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="Leave empty if it needs none"><small id="aiKeyNote"></small>
+      <label for="aiModel">Model</label><input id="aiModel" list="aiModelList" spellcheck="false" autocapitalize="off" placeholder="Model name"><datalist id="aiModelList"></datalist>
+      <p>Your key is kept in this browser only and is sent straight to your provider, never to Canvy. On a shared computer, remove it when you finish.</p>
+      <div class="acts"><button type="button" class="btn sm" id="aiTest">Test</button><button type="button" class="btn sm ghost" id="aiKeyDel" hidden>Remove key</button></div>
+    </div>
+    <p id="aiMsg" role="status"></p>
+    <div class="acts"><button class="btn sm dark">Save</button><button type="button" class="btn sm ghost" id="chatBack">Back to chat</button></div>
+  </form>
+</section>
+
 <!-- history drawer -->
 <div class="panel drawer rightd" id="histDrawer">
   <header><h3>History</h3><button class="ibtn" data-close="histDrawer" title="Close">✕</button></header>
@@ -631,6 +708,7 @@ body.readonly .acct,body.readonly .acctpop,.btn[hidden],#docTabs[hidden]{display
 
 <script src="diagrams.js?v=1"></script>
 <script src="cloud.js?v=2"></script>
+<script src="ai-edit.js?v=1"></script><script src="chat.js?v=1"></script>
 <script>
 'use strict';
 /* ============================== basics ============================== */
@@ -796,7 +874,7 @@ const TH={
 'Browser storage is full. Export a JSON backup and delete old diagrams.':'พื้นที่เก็บในเบราว์เซอร์เต็มแล้ว ให้ export เป็น JSON แล้วลบไดอะแกรมเก่า','That diagram could not be found':'ไม่พบไดอะแกรมนั้น','Diagram deleted':'ลบไดอะแกรมแล้ว','That file is not a Canvy JSON export':'ไฟล์นี้ไม่ใช่ไฟล์ JSON จาก Canvy','No changes since the last version':'ไม่มีอะไรเปลี่ยนจากเวอร์ชันล่าสุด','That version matches the canvas':'เวอร์ชันนี้เหมือนกับที่อยู่บนผืนผ้าใบ','Version restored. Undo is available.':'กู้คืนเวอร์ชันแล้ว กดเลิกทำได้',
 'Nothing to export yet':'ยังไม่มีอะไรให้ส่งออก','No shapes to export yet':'ยังไม่มีรูปให้ส่งออก','PNG export failed in this browser. Try SVG.':'ส่งออก PNG ไม่ได้ในเบราว์เซอร์นี้ ลองใช้ SVG','Select three or more to distribute':'เลือก 3 ชิ้นขึ้นไปเพื่อเว้นระยะ','Tidy arranges shapes that are connected by arrows':'การจัดเรียงใช้กับรูปที่เชื่อมกันด้วยลูกศร','Those shapes and arrows are already on the canvas':'รูปและลูกศรเหล่านั้นมีอยู่แล้ว','Nothing to draw yet. Try: user:Customer -> API -> db:Orders':'ยังไม่มีอะไรให้วาด ลองพิมพ์: user:ลูกค้า -> API -> db:คำสั่งซื้อ','That share link looks broken or was cut short. Ask for the link again, or a JSON export.':'ลิงก์แชร์นี้เสียหรือถูกตัดขาด ขอลิงก์ใหม่หรือขอไฟล์ JSON แทน','Saved in this browser.':'บันทึกในเบราว์เซอร์นี้แล้ว','New diagrams flow top to bottom':'ไดอะแกรมใหม่จะเรียงจากบนลงล่าง','New diagrams flow left to right':'ไดอะแกรมใหม่จะเรียงจากซ้ายไปขวา','Language: English':'ภาษา: English','View only: people can look and zoom, but not edit':'ดูอย่างเดียว: ดูและซูมได้ แต่แก้ไขไม่ได้','QR code':'QR code','Copy embed code':'คัดลอกโค้ดฝังเว็บ','Embed code copied':'คัดลอกโค้ดฝังเว็บแล้ว','Download QR':'ดาวน์โหลด QR','PDF (one page per frame)':'PDF (หนึ่งหน้าต่อเฟรม)','Making the PDF…':'กำลังสร้าง PDF…','This link is too long for a QR code. Share the link or a .canvy file instead.':'ลิงก์ยาวเกินกว่าจะทำเป็น QR code ให้ส่งลิงก์หรือไฟล์ .canvy แทน','Edit a copy':'แก้ไขสำเนา','Open in Canvy ↗':'เปิดใน Canvy ↗','Notes':'โน้ต','Laser':'เลเซอร์','Speaker notes — N':'โน้ตผู้พูด — N','Laser pointer — L':'เลเซอร์ชี้ — L','Speaker notes':'โน้ตผู้พูด','Speaker notes…':'โน้ตผู้พูด…','Save notes':'บันทึกโน้ต','Notes saved':'บันทึกโน้ตแล้ว','No notes for this frame. Right-click a frame → Speaker notes.':'เฟรมนี้ยังไม่มีโน้ต คลิกขวาที่เฟรม → โน้ตผู้พูด','Command palette…':'ค้นหาคำสั่ง…','Photo to diagram':'รูปถ่ายเป็นไดอะแกรม','README on GitHub':'README บน GitHub','Put this diagram in a README as a picture that opens it in Canvy. When you change the diagram, press Update and GitHub shows the new version within a few minutes. Only this picture and the diagram are uploaded.':'ใส่ไดอะแกรมนี้ใน README เป็นรูปที่กดแล้วเปิดใน Canvy เมื่อแก้ไดอะแกรม กดอัปเดต แล้ว GitHub จะแสดงเวอร์ชันใหม่ภายในไม่กี่นาที อัปโหลดเฉพาะรูปนี้กับตัวไดอะแกรม','Markdown appears here':'Markdown จะขึ้นที่นี่','Make README image':'สร้างรูปสำหรับ README','Update README image':'อัปเดตรูปใน README','Uploading…':'กำลังอัปโหลด…','Could not upload the README image. Try again.':'อัปโหลดรูปสำหรับ README ไม่สำเร็จ ลองใหม่อีกครั้ง','README image updated. GitHub shows it within a few minutes.':'อัปเดตรูปใน README แล้ว GitHub จะแสดงภายในไม่กี่นาที','Markdown copied. Paste it into your README.':'คัดลอก Markdown แล้ว วางใน README ได้เลย','This README image was made from another copy of the diagram. Make a new one here.':'รูป README นี้สร้างจากสำเนาอื่นของไดอะแกรม สร้างอันใหม่ที่นี่','Post to':'โพสต์ไปที่','More…':'อื่น ๆ…','Preparing…':'กำลังเตรียม…','Could not prepare the post. Use Copy link instead.':'เตรียมโพสต์ไม่สำเร็จ ใช้คัดลอกลิงก์แทน','Posting keeps a copy of this diagram and its picture on canvy.thasala.dev, so the post\'s short link opens it for everyone. Copy link keeps the diagram in the link only.':'การโพสต์จะเก็บสำเนาไดอะแกรมและรูปไว้ที่ canvy.thasala.dev เพื่อให้ลิงก์สั้นในโพสต์เปิดได้สำหรับทุกคน ส่วนคัดลอกลิงก์จะเก็บไดอะแกรมไว้ในลิงก์เท่านั้น','Show this diagram as the picture when the link is shared in LINE, Facebook or X. Only the picture is uploaded.':'แสดงรูปไดอะแกรมนี้เมื่อแชร์ลิงก์ใน LINE, Facebook หรือ X อัปโหลดเฉพาะรูปภาพเท่านั้น','Making the preview picture…':'กำลังสร้างรูปตัวอย่าง…','Canvy has moved to canvy.thasala.dev.':'Canvy ย้ายไปที่ canvy.thasala.dev แล้ว','Your diagrams are saved at this old address:':'ไดอะแกรมของคุณที่บันทึกไว้ในที่อยู่เดิม:','Move my diagrams':'ย้ายไดอะแกรมของฉัน','Later':'ไว้ทีหลัง','Moving…':'กำลังย้าย…','Moved':'ย้ายแล้ว','diagrams to canvy.thasala.dev. You can close this tab.':'ไดอะแกรมไปที่ canvy.thasala.dev ปิดแท็บนี้ได้เลย','diagrams from the old address. They are saved in this browser.':'ไดอะแกรมจากที่อยู่เดิม บันทึกไว้ในเบราว์เซอร์นี้แล้ว','Allow pop-ups for this site, then try again.':'อนุญาตป๊อปอัปสำหรับเว็บนี้ แล้วลองใหม่','Close':'ปิด','Diagram from a link':'ไดอะแกรมจากลิงก์','That link has no diagram Canvy can read.':'ลิงก์นี้ไม่มีไดอะแกรมที่ Canvy อ่านได้','Built from the link. It is saved in this browser.':'สร้างจากลิงก์แล้ว บันทึกไว้ในเบราว์เซอร์นี้','Try the example':'ลองกับรูปตัวอย่าง','Shoot straight on, with the whole diagram in the frame and even light.':'ถ่ายตรง ๆ ให้เห็นไดอะแกรมทั้งหมด และแสงสม่ำเสมอ','Printed text reads best. Handwriting is read only partly, but boxes and arrows are still found.':'ตัวพิมพ์อ่านได้ดีที่สุด ลายมืออ่านได้บางส่วน แต่ยังหากล่องและลูกศรได้','Check the words in the list below before adding. Yellow means the reader was unsure.':'ตรวจข้อความในรายการก่อนใส่ ช่องสีเหลืองคือที่ตัวอ่านไม่แน่ใจ','Could not read it, type it here':'อ่านไม่ออก พิมพ์เองที่นี่','Arrow label':'ป้ายลูกศร','Fix the yellow words, then add it.':'แก้คำในช่องสีเหลือง แล้วกดใส่','The example could not be loaded':'โหลดรูปตัวอย่างไม่ได้','Take a photo of a diagram on paper, a whiteboard or a screen. Canvy reads the Thai and English text, finds the boxes and arrows, and rebuilds it so you can edit it. The photo stays on this device.':'ถ่ายรูปไดอะแกรมบนกระดาษ ไวต์บอร์ด หรือหน้าจอ Canvy จะอ่านข้อความไทยและอังกฤษ หากล่องและลูกศร แล้วสร้างใหม่ให้แก้ไขได้ รูปจะอยู่ในเครื่องนี้เท่านั้น','Photo to diagram…':'รูปถ่ายเป็นไดอะแกรม…','Turn picture into diagram…':'แปลงรูปนี้เป็นไดอะแกรม…','Take a photo of a printed or on-screen diagram. Canvy reads the Thai and English text, finds boxes and arrows, and rebuilds it so you can edit it. The photo stays on this device. Handwriting is not supported yet.':'ถ่ายรูปไดอะแกรมที่พิมพ์ไว้หรืออยู่บนจอ Canvy จะอ่านข้อความไทยและอังกฤษ หากล่องและลูกศร แล้วสร้างใหม่ให้แก้ไขได้ รูปจะอยู่ในเครื่องนี้เท่านั้น ยังอ่านลายมือไม่ได้','Take a photo':'ถ่ายรูป','Choose a picture':'เลือกรูป','or paste / drop one here':'หรือวาง / ลากรูปมาที่นี่','Keep the layout of the photo':'คงตำแหน่งตามรูป','Tidy into a neat flow':'จัดเรียงใหม่ให้เป็นระเบียบ','Text only':'เฉพาะข้อความ','Also put the photo next to it':'วางรูปต้นฉบับไว้ข้าง ๆ ด้วย','Add to diagram':'ใส่ลงในไดอะแกรม','Loading the reader…':'กำลังโหลดตัวอ่าน…','Downloading the reader, once only (about 15 MB)…':'กำลังดาวน์โหลดตัวอ่าน ครั้งแรกครั้งเดียว (ประมาณ 15 MB)…','Downloading the reading model, once only…':'กำลังดาวน์โหลดโมเดลอ่านข้อความ ครั้งแรกครั้งเดียว…','Loading the reading model…':'กำลังโหลดโมเดลอ่านข้อความ…','Starting the reader…':'กำลังเริ่มตัวอ่าน…','Finding text…':'กำลังหาข้อความ…','Reading text':'กำลังอ่านข้อความ','Finding boxes and arrows…':'กำลังหากล่องและลูกศร…','Found':'พบ','shapes':'รูปทรง','text':'ข้อความ','arrows':'ลูกศร','Check the preview, then add it. You can fix anything afterwards.':'ตรวจดูตัวอย่างแล้วกดใส่ แก้ไขทีหลังได้ทุกอย่าง','No printed text found. Try a sharper, straight-on photo with good light. Handwriting is not supported yet.':'ไม่พบตัวพิมพ์ในรูป ลองถ่ายให้ชัด ตรง และมีแสงพอ (ยังอ่านลายมือไม่ได้)','That file is not a picture Canvy can open':'ไฟล์นี้ไม่ใช่รูปที่ Canvy เปิดได้','The reader could not start. Check your connection and try again.':'ตัวอ่านเริ่มทำงานไม่ได้ ตรวจการเชื่อมต่อแล้วลองใหม่','The reader needs the internet the first time. Connect and try again.':'ครั้งแรกต้องต่ออินเทอร์เน็ตเพื่อโหลดตัวอ่าน เชื่อมต่อแล้วลองใหม่','Added from the photo. Double-click any text to fix it.':'ใส่จากรูปแล้ว ดับเบิลคลิกข้อความเพื่อแก้ไขได้','Type a command…':'พิมพ์คำสั่ง…','Nothing matches':'ไม่พบคำสั่ง','Tools':'เครื่องมือ','Actions':'การทำงาน','Diagram':'ไดอะแกรม','Look':'รูปลักษณ์','Go to':'ไปที่','Tidy up':'จัดเรียง','Undo':'เลิกทำ','Redo':'ทำซ้ำ','New diagram':'ไดอะแกรมใหม่','That file is not a Canvy or Excalidraw file':'ไฟล์นี้ไม่ใช่ไฟล์ Canvy หรือ Excalidraw','Open a .canvy or .json file — Ctrl/⌘ O':'เปิดไฟล์ .canvy, .json หรือ .excalidraw — Ctrl/⌘ O','Card':'การ์ด','Table':'ตาราง','Straighten arrow':'ดัดลูกศรให้ตรง','Reset rotation':'ยกเลิกการหมุน','Added a table':'เพิ่มตารางแล้ว','Add a row':'เพิ่มแถว','Remove the last row':'ลบแถวสุดท้าย','Add a column':'เพิ่มคอลัมน์','Remove the last column':'ลบคอลัมน์สุดท้าย','+ row':'+ แถว','− row':'− แถว','+ col':'+ คอลัมน์','− col':'− คอลัมน์','Group':'จัดกลุ่ม','Ungroup':'ยกเลิกกลุ่ม','Lock':'ล็อก','Unlock':'ปลดล็อก','Grouped':'จัดกลุ่มแล้ว','Ungrouped':'ยกเลิกกลุ่มแล้ว','Locked. Right-click it to unlock.':'ล็อกแล้ว คลิกขวาที่รูปเพื่อปลดล็อก','Unlocked':'ปลดล็อกแล้ว','Select two or more to group':'เลือก 2 ชิ้นขึ้นไปเพื่อจัดกลุ่ม','Type a name to find it':'พิมพ์ชื่อเพื่อค้นหา','Overview — click to jump':'ภาพรวม — คลิกเพื่อไปยังจุดนั้น','Images are left out of links. Save a .canvy file to share pictures too.':'ลิงก์จะไม่รวมรูปภาพ ถ้าจะแชร์รูปด้วยให้บันทึกเป็นไฟล์ .canvy','Save file…':'บันทึกไฟล์…','Open file…':'เปิดไฟล์…','Saved to':'บันทึกลง','Save to a .canvy file — Ctrl/⌘ Shift S':'บันทึกเป็นไฟล์ .canvy — Ctrl/⌘ Shift S','Open a .canvy or .json file — Ctrl/⌘ O':'เปิดไฟล์ .canvy หรือ .json — Ctrl/⌘ O','Updated from another tab':'อัปเดตจากอีกแท็บแล้ว','A new version of Canvy is ready':'Canvy มีเวอร์ชันใหม่แล้ว','Reload':'โหลดใหม่','Ready to work offline':'พร้อมใช้งานแบบออฟไลน์แล้ว','Untitled diagram':'ไดอะแกรมไม่มีชื่อ','Preview':'ตัวอย่าง','Copy image':'คัดลอกรูป','Image copied':'คัดลอกรูปแล้ว','Download preview card':'ดาวน์โหลดภาพการ์ด','Paste the image next to the link so people see the diagram before they open it.':'วางรูปคู่กับลิงก์ คนรับจะเห็นไดอะแกรมก่อนเปิด','Switched to English':'Switched to English'
 };
-if(typeof CLOUD_TH==='object')Object.assign(TH,CLOUD_TH);
+if(typeof CLOUD_TH==='object')Object.assign(TH,CLOUD_TH);Object.assign(TH,CHAT_TH);
 Object.assign(TH,{'More diagram types: paste Mermaid, or start from Templates':'ไดอะแกรมแบบอื่น: วาง Mermaid หรือเริ่มจากเทมเพลต','Nothing to draw yet. Check the lines under':'ยังไม่มีอะไรให้วาด ตรวจบรรทัดใต้'});
 let LANG=(()=>{try{const q=new URLSearchParams(location.search).get('lang');if(q==='th'||q==='en')return q}catch(_){}return null})()||LS.get('canvy:lang',null)||((navigator.language||'').toLowerCase().startsWith('th')?'th':'en');
 const T=s=>LANG==='th'&&TH[s]?TH[s]:s;
@@ -808,6 +886,7 @@ const TH_PAT=[
   [/^just now$/,()=>'เมื่อสักครู่'],[/^(\d+) min ago$/,m=>`${m[1]} นาทีที่แล้ว`],[/^(\d+) h ago$/,m=>`${m[1]} ชม. ที่แล้ว`],
   [/^This diagram makes a long link \((\d+)k characters\)\..*$/,m=>`ไดอะแกรมนี้ทำให้ลิงก์ยาว (${m[1]}k ตัวอักษร) บางแอปแชตอาจตัดลิงก์ยาว ส่งไฟล์ JSON จะปลอดภัยกว่า`]
 ];
+TH_PAT.push(...CHAT_PAT);
 function TX(s){if(LANG!=='th')return s;if(TH[s])return TH[s];for(const[re,f]of TH_PAT){const m=s.match(re);if(m)return f(m)}return s}
 // translate UI text nodes and attributes in place; originals are kept so switching back is exact
 const ORIG=new WeakMap();
@@ -858,6 +937,7 @@ function writeIndex(){const idx=indexList().filter(d=>d.id!==doc.id);idx.unshift
 
 let saveT=null;
 function save(now){
+  if(DRY)return;
   if(typeof READONLY!=='undefined'&&READONLY)return;
   clearTimeout(saveT);
   $('#saved').textContent='Saving…';
@@ -882,8 +962,8 @@ function openDoc(d){
   sel.clear();undoStack=[];redoStack=[];
   $('#docName').value=doc.name;document.title=doc.name+' · Canvy';
   syncLook();
-  if(doc.view)view={...doc.view};else{view={x:innerWidth/2,y:innerHeight/2,z:1};if(els.length)fit()}
-  remeasureAll();render();save(true);ensureFonts();
+  if(doc.view)view={...doc.view};else{view={x:viewW()/2,y:innerHeight/2,z:1};if(els.length)fit()}
+  remeasureAll();render();save(true);ensureFonts();chatOnDoc();
 }
 function loadDoc(id){const d=STORE.get(K.doc(id),null);if(d)openDoc(d);else toast('That diagram could not be found')}
 
@@ -1180,7 +1260,7 @@ function renderArrow(el){
 function hlCol(k){const s=S();return k==='accent'?(s.dark?'#ff7aa8':'#ff8fa3'):k==='blue'?'#7cc4ff':k==='green'?'#8be08b':'#ffd54a'}
 function renderEl(el,frameIdx){
   const s=S(),sc=strokeCol(el.stroke,el),sw=swOf(el),op=s.dark?' stroke-opacity=".92"':'';
-  const rr=rotOf(el);let o=`<g data-id="${el.id}"${rr?` transform="rotate(${f1(rr)} ${pt(center(el))})"`:''}>`;
+  const rr=rotOf(el);let o=`<g data-id="${esc(el.id)}"${rr?` transform="rotate(${f1(rr)} ${pt(center(el))})"`:''}>`;
   if(el.type==='frame'){
     const d=smooth(outline(el).closed,true);
     o+=`<path d="${d}" fill="${s.dark?'#ffffff':'#000000'}" fill-opacity="${s.dark?.035:.018}" stroke="${s.stroke}" stroke-opacity=".5" stroke-width="1.4" stroke-dasharray="8 6"/>`;
@@ -1191,7 +1271,7 @@ function renderEl(el,frameIdx){
     const n=clamp(el.stack|0,1,4);
     for(let i=n-1;i>=1;i--)o+=`<g transform="translate(${7*i} ${-7*i})">${el.type==='icon'?iconBody(el,rng(el.seed+i),s,sc,sw,op):el.type==='person'?personBody(el,rng(el.seed+i),s,sc,sw,op):shapeBody(el,rng(el.seed+i),s,sc,sw,op,el.fill==='none'?s.bg:null)}</g>`;
     o+=el.type==='icon'?iconBody(el,r,s,sc,sw,op):el.type==='person'?personBody(el,r,s,sc,sw,op):shapeBody(el,r,s,sc,sw,op,el.type==='sticky'&&el.fill==='none'?fillCol('butter'):null);
-    if(el.hatch&&!LABEL_BELOW.has(el.type)){const id='h'+el.id;o+=`<clipPath id="${id}"><path d="${smooth(outline(el).closed,true)}"/></clipPath><g clip-path="url(#${id})" stroke="${sc}" stroke-width="1" opacity=".28">`;
+    if(el.hatch&&!LABEL_BELOW.has(el.type)){const id=esc('h'+el.id);o+=`<clipPath id="${id}"><path d="${smooth(outline(el).closed,true)}"/></clipPath><g clip-path="url(#${id})" stroke="${sc}" stroke-width="1" opacity=".28">`;
       for(let k=-el.h;k<el.w;k+=7)o+=`<path d="M${f1(el.x+k)} ${f1(el.y+el.h)}L${f1(el.x+k+el.h)} ${f1(el.y)}"/>`;o+='</g>'}
     if(el.type==='sticky'){o+=`<path d="M${f1(el.x+el.w-18)} ${f1(el.y+el.h)}L${f1(el.x+el.w)} ${f1(el.y+el.h-18)}" stroke="${sc}" stroke-opacity=".35" stroke-width="1.2"/>`}
     if(el.label&&editing!==el.id){
@@ -1233,6 +1313,7 @@ function renderList(list){
 
 /* ============================== render ============================== */
 function renderView(){
+  if(DRY)return;
   vp.setAttribute('transform',`translate(${f1(view.x)} ${f1(view.y)}) scale(${view.z})`);
   const s=S(),g=22*view.z,gs=g<9?g*2:g;
   stage.style.backgroundColor=s.bg;
@@ -1252,7 +1333,7 @@ function renderView(){
 let mm=null;
 function drawMinimap(){
   const c=$('#minimap'),b=els.length?unionBox(els):null;if(!b){c.style.display='none';return}
-  const[vx0,vy0]=toWorld(0,0),[vx1,vy1]=toWorld(innerWidth,innerHeight);
+  const[vx0,vy0]=toWorld(0,0),[vx1,vy1]=toWorld(viewW(),innerHeight);
   const inside=b.x>=vx0&&b.y>=vy0&&b.x+b.w<=vx1&&b.y+b.h<=vy1;c.style.display=inside||innerWidth<=900?'none':'block';if(inside)return;
   const W=c.width,H=c.height,x0=Math.min(b.x,vx0),y0=Math.min(b.y,vy0),x1=Math.max(b.x+b.w,vx1),y1=Math.max(b.y+b.h,vy1),k=Math.min((W-20)/(x1-x0),(H-20)/(y1-y0)),ox=(W-(x1-x0)*k)/2-x0*k,oy=(H-(y1-y0)*k)/2-y0*k;
   mm={k,ox,oy};const g=c.getContext('2d'),s=S();g.clearRect(0,0,W,H);g.fillStyle=s.dark?'#22252a':'#faf8f4';g.fillRect(0,0,W,H);
@@ -1261,9 +1342,10 @@ function drawMinimap(){
     g.fillStyle=SHAPES.has(el.type)&&el.fill&&el.fill!=='none'?s.fills[el.fill]:'#d9d4ca';g.fillRect(r.x*k+ox,r.y*k+oy,Math.max(2,r.w*k),Math.max(2,r.h*k))}
   g.strokeStyle=s.accent;g.lineWidth=2;g.strokeRect(vx0*k+ox,vy0*k+oy,(vx1-vx0)*k,(vy1-vy0)*k);
 }
-{const c=$('#minimap');let down=false;const go=e=>{if(!mm)return;const r=c.getBoundingClientRect(),px=(e.clientX-r.left)*c.width/r.width,py=(e.clientY-r.top)*c.height/r.height,wx=(px-mm.ox)/mm.k,wy=(py-mm.oy)/mm.k;view.x=innerWidth/2-wx*view.z;view.y=innerHeight/2-wy*view.z;renderView();renderOverlay();saveViewSoon()};
+{const c=$('#minimap');let down=false;const go=e=>{if(!mm)return;const r=c.getBoundingClientRect(),px=(e.clientX-r.left)*c.width/r.width,py=(e.clientY-r.top)*c.height/r.height,wx=(px-mm.ox)/mm.k,wy=(py-mm.oy)/mm.k;view.x=viewW()/2-wx*view.z;view.y=innerHeight/2-wy*view.z;renderView();renderOverlay();saveViewSoon()};
   c.addEventListener('pointerdown',e=>{down=true;c.setPointerCapture(e.pointerId);go(e)});c.addEventListener('pointermove',e=>{if(down)go(e)});c.addEventListener('pointerup',()=>down=false)}
 function renderOverlay(){
+  if(DRY)return;
   const s=S(),z=view.z,lw=1.3/z,hs=8/z,ac=s.accent;let o='';
   const list=selected();
   for(const el of list){
@@ -1292,6 +1374,7 @@ function elKey(el,fi){let k=JSON.stringify(el,keyRep);
   if(el.type==='arrow')for(const id of[el.start,el.end]){const o=id&&byId(id);k+=o?'|'+o.x+','+o.y+','+o.w+','+o.h+','+(o.rot||0)+','+o.type:'|-'}
   if(editing===el.id)k+='|E'+JSON.stringify(editCell);if(fi)k+='|F'+fi;return k}
 function render(){
+  if(DRY)return;
   const gk=(doc.style||'')+'|'+(doc.paper||'')+'|'+(doc.strokeMode||'')+'|'+fontEpoch;if(gk!==renderGK){elCache.clear();renderGK=gk}
   const F=frames(),idx=new Map(F.map((f,i)=>[f.id,i+1])),order=els.filter(e=>e.type==='frame').concat(els.filter(e=>e.type!=='frame'));
   const nodes=new Array(order.length),todo=[];
@@ -1315,18 +1398,18 @@ function pushUndo(s){undoStack.push(s||snap());if(undoStack.length>120)undoStack
 function restore(s){setEls(JSON.parse(s));for(const id of[...sel])if(!byId(id))sel.delete(id)}
 function undo(){if(!undoStack.length)return;redoStack.push(snap());restore(undoStack.pop());commit()}
 function redo(){if(!redoStack.length)return;undoStack.push(snap());restore(redoStack.pop());commit()}
-function commit(){render();save()}
+function commit(){render();save();if(!DRY)chatCanvasChanged()}
 
 /* ============================== view ============================== */
 const toWorld=(cx,cy)=>[(cx-view.x)/view.z,(cy-view.y)/view.z];
-function zoomAt(factor,sx=innerWidth/2,sy=innerHeight/2){
+function zoomAt(factor,sx=viewW()/2,sy=innerHeight/2){
   const nz=clamp(view.z*factor,.15,4),wx=(sx-view.x)/view.z,wy=(sy-view.y)/view.z;
   view.z=nz;view.x=sx-wx*nz;view.y=sy-wy*nz;renderView();renderOverlay();saveViewSoon();
 }
 let viewT=null;function saveViewSoon(){clearTimeout(viewT);viewT=setTimeout(()=>save(true),800)}
 function fitBox(b,maxZ=1.4,pad){
-  if(!b){view={x:innerWidth/2,y:innerHeight/2,z:1};renderView();return}
-  const W=innerWidth,H=innerHeight,present=document.body.classList.contains('presenting'),top=present?30:70,bottom=present?70:80,side=present?40:70;
+  if(!b){view={x:viewW()/2,y:innerHeight/2,z:1};renderView();return}
+  const W=viewW(),H=innerHeight,present=document.body.classList.contains('presenting'),top=present?30:70,bottom=present?70:80,side=present?40:70;
   const z=clamp(Math.min((W-side*2)/Math.max(b.w,1),(H-top-bottom)/Math.max(b.h,1)),.15,maxZ);
   view={z,x:W/2-(b.x+b.w/2)*z,y:top+(H-top-bottom)/2-(b.y+b.h/2)*z};
   renderView();renderOverlay();
@@ -1334,9 +1417,9 @@ function fitBox(b,maxZ=1.4,pad){
 function fit(){fitBox(unionBox(els))}
 function zoomToSel(){const b=unionBox(selected());if(b)fitBox(b,2)}
 function ensureVisible(b){
-  const [x0,y0]=toWorld(80,80),[x1,y1]=toWorld(innerWidth-80,innerHeight-90);
+  const [x0,y0]=toWorld(80,80),[x1,y1]=toWorld(viewW()-80,innerHeight-90);
   if(b.x>=x0&&b.y>=y0&&b.x+b.w<=x1&&b.y+b.h<=y1)return;
-  if(b.w*view.z<innerWidth-160&&b.h*view.z<innerHeight-180){view.x=innerWidth/2-(b.x+b.w/2)*view.z;view.y=innerHeight/2-(b.y+b.h/2)*view.z;renderView()}
+  if(b.w*view.z<viewW()-160&&b.h*view.z<innerHeight-180){view.x=viewW()/2-(b.x+b.w/2)*view.z;view.y=innerHeight/2-(b.y+b.h/2)*view.z;renderView()}
   else fitBox(unionBox(els),view.z);
 }
 
@@ -1483,16 +1566,18 @@ function renderProps(){
 function placeProps(){
   const p=$('#props');if(!p.classList.contains('show')||innerWidth<=640)return;
   const b=unionBox(selected().map(e=>e.type==='frame'?Object.assign({},e,{type:'rect',y:e.y-30,h:e.h+30}):e));if(!b)return;
+  p.style.maxWidth=chatW()?viewW()-84+'px':'';
   const w=p.offsetWidth,h=p.offsetHeight,sx=b.x*view.z+view.x,sy=b.y*view.z+view.y,sw=b.w*view.z,sh=b.h*view.z;
   const one=selected().length===1?selected()[0]:null,gap=one&&ROT(one.type)?58:16;
   let top=sy-h-gap;if(top<66)top=Math.min(innerHeight-h-80,sy+sh+16);if(top<66)top=66;
-  p.style.left=clamp(sx+sw/2-w/2,innerWidth>640?72:12,innerWidth-w-12)+'px';p.style.top=top+'px';
+  p.style.left=clamp(sx+sw/2-w/2,innerWidth>640?72:12,Math.max(72,viewW()-w-12))+'px';p.style.top=top+'px';
 }
 
 /* ============================== tools ============================== */
 const CURSOR={select:'',hand:'c-grab',shape:'c-cross',arrow:'c-cross',line:'c-cross',draw:'c-cross',highlight:'c-cross',sticky:'c-cross',frame:'c-cross',text:'c-text',eraser:'c-erase'};
 const TOOL_NAMES={select:'Select',hand:'Pan',shape:'Shapes',arrow:'Arrow',line:'Line',draw:'Pen',highlight:'Highlighter',text:'Text',sticky:'Sticky note',frame:'Frame',eraser:'Eraser'};
 function setTool(t){
+  if(DRY)return;
   tool=t;$$('#rail [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));
   stage.className=CURSOR[t]||'';if(t!=='select'&&sel.size){sel.clear();render()}
 }
@@ -1924,7 +2009,7 @@ function findByName(q){q=q.toLowerCase();return els.find(e=>(e.label||'').toLowe
 function applyCommand(src,opts={}){
   src=src.trim();if(!src)return false;
   if(/^\|/.test(src)){const rows=src.split(/\n|;/).map(l=>l.trim()).filter(l=>l.startsWith('|')&&!/^\|[\s:|-]+\|?$/.test(l)).map(l=>l.replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));
-    if(!rows.length)return false;if(rows.length===1)rows.push(rows[0].map(()=>''));pushUndo();const el=makeTable(rows,toWorld(innerWidth/2,innerHeight/2));placeFree(el);els.push(el);sel=new Set([el.id]);setTool('select');commit();toast('Added a table');return true}
+    if(!rows.length)return false;if(rows.length===1)rows.push(rows[0].map(()=>''));pushUndo();const el=makeTable(rows,toWorld(viewW()/2,innerHeight/2));placeFree(el);els.push(el);sel=new Set([el.id]);setTool('select');commit();toast('Added a table');return true}
   const sp=typeof specialDiagram==='function'?specialDiagram(src):null;
   if(sp){if(!sp.length){toast(T('Nothing to draw yet. Check the lines under')+' '+sp.kindName);return false}
     insertBuilt(sp);toast('Added '+T(sp.kindName));return true}
@@ -1948,12 +2033,12 @@ function applyCommand(src,opts={}){
     for(const n of news)mk(n,pos.get(n.key),rank.get(n.key));
     const b=unionBox(fresh);let dx,dy;
     if(content){dx=content.x-b.x;dy=content.y+content.h+(headings.length?170:130)-b.y}
-    else{const[cx,cy]=toWorld(innerWidth/2,innerHeight/2-20);dx=cx-(b.x+b.w/2);dy=cy-(b.y+b.h/2)}
+    else{const[cx,cy]=toWorld(viewW()/2,innerHeight/2-20);dx=cx-(b.x+b.w/2);dy=cy-(b.y+b.h/2)}
     for(const el of fresh){el.x+=dx;el.y+=dy}
   }else{
     const rank=new Map(),vis=new Set();const rk=k=>{if(rank.has(k))return rank.get(k);if(vis.has(k))return 0;vis.add(k);let r=0;for(const p of preds.get(k))r=Math.max(r,rk(p)+1);vis.delete(k);rank.set(k,r);return r};
     news.forEach(n=>rk(n.key));news.sort((a,b)=>rank.get(a.key)-rank.get(b.key));
-    const origin=content?[content.x,content.y+content.h+140]:toWorld(innerWidth/2-60,innerHeight/2-30);
+    const origin=content?[content.x,content.y+content.h+140]:toWorld(viewW()/2-60,innerHeight/2-30);
     for(const n of news){const[w,h]=nodeSize(n);let x,y;
       const ps=preds.get(n.key).map(k=>placed.get(k)).filter(Boolean),ss=succs.get(n.key).map(k=>placed.get(k)).filter(Boolean);
       if(ps.length){if(LR){x=Math.max(...ps.map(p=>p.x+p.w))+110;y=ps.reduce((a,p)=>a+p.y+p.h/2,0)/ps.length-h/2}else{y=Math.max(...ps.map(p=>p.y+p.h))+90;x=ps.reduce((a,p)=>a+p.x+p.w/2,0)/ps.length-w/2}}
@@ -1970,7 +2055,7 @@ function applyCommand(src,opts={}){
     // a -> b and b -> a: bow the second one so the two arrows and their labels stay apart
     const rv=a!==b&&els.find(x=>x.type==='arrow'&&x.start===b.id&&x.end===a.id);if(rv){const c1=center(a),c2=center(b),dx=c2[0]-c1[0],dy=c2[1]-c1[1],L=Math.hypot(dx,dy)||1,lw=t=>t?measure(t,FS.s).w:0,off=Math.abs(dy)>Math.abs(dx)?Math.max(46,(lw(el.label)+lw(rv.label))/2+24):46;el.bend=[(c1[0]+c2[0])/2-dy/L*off,(c1[1]+c2[1])/2+dx/L*off]}els.push(el);fresh.push(el);na++}
   for(const h of headings){const b=unionBox(fresh.filter(e=>e.type!=='arrow'));let x,y;
-    if(b){x=b.x;y=b.y-64}else{[x,y]=toWorld(innerWidth/2-80,innerHeight/2-40)}
+    if(b){x=b.x;y=b.y-64}else{[x,y]=toWorld(viewW()/2-80,innerHeight/2-40)}
     const t=makeShape('text',x,y,10,10,{label:h,fs:'l',bold:true,stroke:'ink'});fitText(t);els.push(t);fresh.push(t)}
   if(!fresh.length){toast('Those shapes and arrows are already on the canvas');return true}
   pushUndo(s0);setTool('select');sel=new Set(fresh.map(e=>e.id));
@@ -1988,6 +2073,15 @@ $('#cmdIn').addEventListener('keydown',e=>{
 $('#cmdIn').addEventListener('paste',e=>{const t=(e.clipboardData||{}).getData?.('text/plain')||'';if(/^\s*(graph|flowchart)\b/i.test(t)||t.includes('\n')){e.preventDefault();applyCommand(t)}});
 function syncDir(){$('#dirBtn').textContent=props.dir==='TB'?'TB ↓':'LR →';$('#dirBtn').title=LANG==='th'?`ไดอะแกรมที่พิมพ์จะเรียง${props.dir==='TB'?'จากบนลงล่าง':'จากซ้ายไปขวา'} (คลิกเพื่อสลับ)`:`Typed diagrams flow ${props.dir==='TB'?'top to bottom':'left to right'} (click to switch)`}
 $('#dirBtn').onclick=()=>{props.dir=props.dir==='TB'?'LR':'TB';saveProps();syncDir();toast(props.dir==='TB'?'New diagrams flow top to bottom':'New diagrams flow left to right')};
+
+// Runs a drawing command on an empty stand-in canvas and returns the shapes; the open diagram, undo and storage are untouched.
+let DRY=false;
+function dryRun(run,from){ // from: start with a copy of these shapes
+  const keep={doc,els,sel,undoStack,redoStack,view,tool};let out=null;DRY=true;
+  try{doc={...doc,elements:from?JSON.parse(JSON.stringify(from)):[]};els=doc.elements;sel=new Set();undoStack=[];redoStack=[];view={x:0,y:0,z:1};if(run())out=els}
+  finally{({doc,els,sel,undoStack,redoStack,view,tool}=keep);DRY=false}
+  return out;
+}
 
 /* ============================== Mermaid export ============================== */
 function toMermaid(){
@@ -2077,7 +2171,7 @@ $('#libList').addEventListener('click',e=>{
   const t=e.target.closest('[data-tpl]');if(t){const tp=TEMPLATES[+t.dataset.tpl];runTemplate(tp);$('#libDrawer').classList.remove('show');if(innerWidth<900)fit();return}
   const pt=e.target.closest('[data-pat]');if(pt){const tp=PATTERNS[+pt.dataset.pat];applyCommand(tp.cmd,{dir:tp.dir});return}
   const b=e.target.closest('[data-b]');if(!b)return;const blk=BLOCKS[b.dataset.g].items[+b.dataset.b];
-  pushUndo();insN=(insN+1)%6;const[cx,cy]=toWorld(innerWidth/2+insN*18,innerHeight/2+insN*18);
+  pushUndo();insN=(insN+1)%6;const[cx,cy]=toWorld(viewW()/2+insN*18,innerHeight/2+insN*18);
   const list=blockEls(blk),bb=unionBox(list);for(const el of list){el.x+=cx-(bb.x+bb.w/2);el.y+=cy-(bb.y+bb.h/2)}
   if(list.length===1&&list[0].type!=='frame')placeFree(list[0]);
   els.push(...list);sel=new Set(list.map(x=>x.id));setTool('select');commit();toast('Added '+blk.n,1200);
@@ -2137,6 +2231,7 @@ addEventListener('keydown',e=>{
   if(e.shiftKey&&k==='t'){tidy(sel.size>=2);return}
   if(e.shiftKey&&k==='p'){startPresent();return}
   if(e.shiftKey&&k==='l'){toggleLook();return}
+  if(e.shiftKey&&k==='c'){e.preventDefault();toggleChat();return}
   if(e.key==='+'||e.key==='='){if(sel.size&&e.shiftKey)scaleSel(1.2);else zoomAt(1.2,mouse[0],mouse[1]);return}
   if(e.key==='-'||e.key==='_'){if(sel.size&&e.shiftKey)scaleSel(1/1.2);else zoomAt(1/1.2,mouse[0],mouse[1]);return}
   if(e.key==='0'){fit();return}
@@ -2162,7 +2257,7 @@ async function addImage(file,at){
   const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),W=Math.max(1,Math.round(img.naturalWidth*k)),H=Math.max(1,Math.round(img.naturalHeight*k));
   const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(img,0,0,W,H);URL.revokeObjectURL(url);
   let src=c.toDataURL('image/webp',.86);if(!src.startsWith('data:image/webp'))src=c.toDataURL('image/png');
-  const s=Math.min(1,420/Math.max(W,H)),w=W*s,h=H*s,[cx,cy]=at||toWorld(innerWidth/2,innerHeight/2);
+  const s=Math.min(1,420/Math.max(W,H)),w=W*s,h=H*s,[cx,cy]=at||toWorld(viewW()/2,innerHeight/2);
   pushUndo();const el={id:uid(),type:'image',x:cx-w/2,y:cy-h/2,w,h,src,fill:'none',stroke:'ink',sw:1,seed:seed()};els.push(el);sel=new Set([el.id]);setTool('select');commit();return true;
 }
 addEventListener('paste',e=>{
@@ -2198,7 +2293,7 @@ function renderDocs(){
   }
 }
 function deleteDoc(id){
-  STORE.del(K.doc(id));STORE.del(K.hist(id));STORE.set(K.index,indexList().filter(d=>d.id!==id));
+  STORE.del(K.doc(id));STORE.del(K.hist(id));STORE.del(chatKey(id));STORE.set(K.index,indexList().filter(d=>d.id!==id));
   if(id===doc.id){const next=indexList()[0];doc=null;if(next&&STORE.get(K.doc(next.id)))openDoc(STORE.get(K.doc(next.id)));else openDoc(newDoc())}
   renderDocs();toast('Diagram deleted');
 }
@@ -2259,9 +2354,13 @@ async function unpack(s){
   if(kind==='z'){const st=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));bytes=new Uint8Array(await new Response(st).arrayBuffer())}
   return JSON.parse(new TextDecoder().decode(bytes));
 }
+// Ids end up in SVG attributes, and links and files can hold anything: an id that is not plain letters, digits, _ or - gets a new one
+// (the same new one everywhere, so arrows stay attached).
+const SAFE_ID=/^[A-Za-z0-9_-]{1,64}$/;
 function sanitize(list){
+  const renamed=new Map(),safeId=v=>{const s=String(v||uid());if(SAFE_ID.test(s))return s;if(!renamed.has(s))renamed.set(s,uid());return renamed.get(s)};
   const ok=new Set([...SHAPES,'text','arrow','draw','frame','image','table']);const out=[];
-  for(const e of list){if(!e||!ok.has(e.type))continue;const c={...e,id:String(e.id||uid()),seed:Number.isFinite(e.seed)?e.seed:seed(),label:String(e.label||'')};
+  for(const e of list){if(!e||!ok.has(e.type))continue;const c={...e,id:safeId(e.id),seed:Number.isFinite(e.seed)?e.seed:seed(),label:String(e.label||'')};
     if(c.type==='icon'&&!ICONS[c.icon])c.icon='gear';
     if(c.type==='table'){if(!Array.isArray(c.rows)||!c.rows.length)continue;c.rows=c.rows.slice(0,60).map(r=>(Array.isArray(r)?r:[]).slice(0,20).map(x=>String(x??'')));delete c.colW;delete c.rowH}
     if(c.bend&&!(Array.isArray(c.bend)&&c.bend.length===2&&c.bend.every(Number.isFinite)))delete c.bend;if(c.rot&&!Number.isFinite(c.rot))delete c.rot;
@@ -2273,7 +2372,7 @@ function sanitize(list){
     if(c.mark&&!MARKS.includes(c.mark))delete c.mark;if(c.badge)c.badge=Math.max(1,Math.min(99,c.badge|0));if(c.stack)c.stack=clamp(c.stack|0,1,4);
     out.push(c)}
   for(const t of out)if(t.type==='table')layoutTable(t);
-  const ids=new Set(out.map(e=>e.id));for(const a of out)if(a.type==='arrow'){if(a.start&&!ids.has(a.start))a.start=null;if(a.end&&!ids.has(a.end))a.end=null}
+  const ids=new Set(out.map(e=>e.id));for(const a of out)if(a.type==='arrow'){if(a.start)a.start=safeId(a.start);if(a.end)a.end=safeId(a.end);if(a.start&&!ids.has(a.start))a.start=null;if(a.end&&!ids.has(a.end))a.end=null}
   return out;
 }
 $('#btnShare').onclick=async()=>{
@@ -2590,7 +2689,7 @@ function buildQuarters(th){
 }
 function insertBuilt(list){
   pushUndo();const b=unionBox(list),content=unionBox(els);let dx,dy;
-  if(content){dx=content.x-b.x;dy=content.y+content.h+140-b.y}else{const[cx,cy]=toWorld(innerWidth/2,innerHeight/2);dx=cx-(b.x+b.w/2);dy=cy-(b.y+b.h/2)}
+  if(content){dx=content.x-b.x;dy=content.y+content.h+140-b.y}else{const[cx,cy]=toWorld(viewW()/2,innerHeight/2);dx=cx-(b.x+b.w/2);dy=cy-(b.y+b.h/2)}
   for(const e of list){if(e.type==='arrow'){e.points=e.points.map(p=>[p[0]+dx,p[1]+dy])}else{e.x+=dx;e.y+=dy}}
   els.push(...list);sel=new Set(list.map(e=>e.id));setTool('select');commit();ensureVisible(unionBox(list));
 }
@@ -2601,7 +2700,7 @@ function paletteCommands(){
   const mod=/Mac/.test(navigator.platform)?'⌘':'Ctrl ',C=[],add=(g,l,h,run)=>C.push({g,l:T(l),h:h||'',run});
   for(const[t,n]of Object.entries(TOOL_NAMES))add('Tools',n,{select:'V',hand:'H',shape:'R',arrow:'A',line:'L',draw:'P',highlight:'M',text:'T',sticky:'N',frame:'F',eraser:'E'}[t],()=>setTool(t));
   for(const[k,n]of KINDS)add('Shapes',n,'',()=>{props.kind=k;saveProps();syncShapeIcon();setTool('shape')});
-  add('Actions','Insert blocks…','I',()=>openLib());add('Actions','Photo to diagram…','',()=>openPhoto());add('Actions','Tidy up','⇧T',()=>tidy(sel.size>=2));add('Actions','Present','⇧P',startPresent);add('Actions','Fit everything','0',fit);
+  add('Actions','Insert blocks…','I',()=>openLib());add('Actions','Photo to diagram…','',()=>openPhoto());add('Actions','AI chat','⇧C',()=>toggleChat());add('Actions','Tidy up','⇧T',()=>tidy(sel.size>=2));add('Actions','Present','⇧P',startPresent);add('Actions','Fit everything','0',fit);
   add('Actions','Zoom in','+',()=>zoomAt(1.25));add('Actions','Zoom out','−',()=>zoomAt(1/1.25));add('Actions','Select all',mod+'A',()=>{sel=new Set(els.filter(x=>!x.locked).map(x=>x.id));render()});
   add('Actions','Group',mod+'G',groupSel);add('Actions','Ungroup',mod+'⇧G',ungroupSel);add('Actions','Lock',mod+'⇧L',lockSel);add('Actions','Undo',mod+'Z',undo);add('Actions','Redo',mod+'⇧Z',redo);
   add('Diagram','New diagram','',()=>$('#btnNew').click());add('Diagram','My diagrams','',()=>$('#btnDocs').click());add('Diagram','Open file…',mod+'O',openFile);add('Diagram','Save file…',mod+'⇧S',()=>saveFile(true));add('Diagram','Version history','',()=>$('#btnHist').click());
@@ -2942,7 +3041,7 @@ async function importFromHash(){
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#d=')||location.hash.startsWith('#c='))importFromHash()});
 async function boot(){
   i18nObs.observe(document.body,{childList:true,subtree:true});$('#langBtn').onclick=()=>{setLang(LANG==='th'?'en':'th');toast(LANG==='th'?'เปลี่ยนเป็นภาษาไทยแล้ว':'Switched to English')};
-  buildProps();buildShapeFly();buildDial();buildLook();buildEmpty();syncShapeIcon();syncDir();setTool('select');setLang(LANG);
+  buildProps();buildShapeFly();buildDial();buildLook();buildEmpty();syncShapeIcon();syncDir();setTool('select');chatBoot();setLang(LANG);
   await STORE.init();
   if(ON_OLD){if(LS.get('canvy:moved',0)||!indexList().length||/^#[cd]=/.test(location.hash)){goNew();return}setTimeout(showMoveBar,600)}
   receiveMove();
@@ -2953,7 +3052,7 @@ async function boot(){
 }
 function showMoveTip(x,y,dx,dy){const t=$('#moveTip');t.textContent=`${dx>=0?'+':''}${Math.round(dx)}, ${dy>=0?'+':''}${Math.round(dy)}`;t.style.left=(x+16)+'px';t.style.top=(y+18)+'px';t.style.display='block'}
 function hideMoveTip(){$('#moveTip').style.display='none'}
-let toastT=null;function toast(msg,ms=2200){const t=$('#toast');t.textContent=TX(msg);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms)}
+let toastT=null;function toast(msg,ms=2200){if(DRY)return;const t=$('#toast');t.textContent=TX(msg);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms)}
 async function ensureFonts(){
   if(!document.fonts||!document.fonts.load||!doc)return;
   const st=S(),jobs=[];
@@ -2974,17 +3073,5 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 boot();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ensureFonts);
 </script>
-<!-- Histats.com  START  (aync)-->
-<script type="text/javascript">if(new URLSearchParams(location.search).get('embed')!=='1'){var _Hasync= _Hasync|| [];
-_Hasync.push(['Histats.start', '1,5067013,4,137,112,33,00011111']);
-_Hasync.push(['Histats.fasi', '1']);
-_Hasync.push(['Histats.track_hits', '']);
-(function() {
-var hs = document.createElement('script'); hs.type = 'text/javascript'; hs.async = true;
-hs.src = ('//s10.histats.com/js15_as.js');
-(document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(hs);
-})();}</script>
-<noscript><a href="/" target="_blank"><img  src="//sstatic1.histats.com/0.gif?5067013&101" alt="hit tracker" border="0"></a></noscript>
-<!-- Histats.com  END  -->
 </body>
 </html>

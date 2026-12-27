@@ -81,6 +81,22 @@ Sign in with Google (top right) to keep diagrams in your account:
 
 Without the Worker (GitHub Pages or `python3 -m http.server`) the editor works exactly as before and the account features stay hidden.
 
+### AI chat
+
+Press **AI** in the top bar (or `Shift+C`) to open a chat panel on the right. It is closed until you open it. Describe a diagram and the reply comes with a preview; **Add to canvas** draws it (one undo takes it back) and **Open as new diagram** leaves the current one alone.
+
+With a drawing on the canvas it can also:
+
+- **Explain it**: "What is this diagram for?", "Summarise it", "Is a step missing?"
+- **Change it**: "Add a stock check before payment", "Rename Cart to Basket", "Remove the approval step". You see a preview and a list of what is added, changed and removed; nothing happens until you press **Change the diagram**, and one undo takes it back. Everything else keeps its place and look. Select a shape first to say "this one". Locked shapes are left alone; tables, pictures and pen drawings cannot be edited this way.
+
+Choose which AI answers in the panel's settings:
+
+- **Canvy's AI**: Typhoon, free, with a daily limit. Messages and the text in the diagram go through the Worker to Typhoon, which may use them to improve its models, so leave out personal or confidential information. The site owner has to switch it on (see [below](#set-up-the-default-ai-cloudflare-worker)).
+- **My own AI**: any OpenAI-compatible service. Enter its base URL, key and model. They are kept in this browser's local storage and requests go straight from the browser to the provider, never through Canvy. The service must accept requests from web pages (CORS); for Ollama, set `OLLAMA_ORIGINS`.
+
+Conversations are kept in this browser only, one per diagram. They are not in share links, `.canvy` files or your account, and the server keeps none of them, only a count of questions per day.
+
 ### Text-to-diagram syntax
 
 | Input | Result |
@@ -143,6 +159,21 @@ Accounts need the Worker (see [mcp/README.md](mcp/README.md#deploy-the-worker-ca
 
 Sessions, accounts, saved diagrams and API keys live in the existing `PREVIEWS` KV namespace (or a `CLOUD` KV binding if you add one). Only hashes of session tokens and API keys are stored. Until the secrets are set, sign-in stays switched off.
 
+## Set up the default AI (Cloudflare Worker)
+
+The chat's default AI works only with both the key and `AI_ENABLED`. People can use their own AI without any of this.
+
+1. Get Typhoon's written permission first. Its [terms](https://opentyphoon.ai/tac) do not let other people use the service through your account without it.
+2. Store the key as a Worker secret (never in the repo):
+
+   ```sh
+   npx wrangler secret put TYPHOON_API_KEY
+   ```
+
+3. Check that `AI_ENABLED` is `"1"` in `wrangler.jsonc`, then deploy.
+
+The other values in `wrangler.jsonc`: `AI_MODEL`, `AI_BASE_URL`, and the questions per day for people who are signed out (`AI_DAILY_ANON`, counted by address) and signed in (`AI_DAILY_USER`). To switch the AI off again, set `AI_ENABLED` to `"0"`. Counting uses a Durable Object, which the first deploy creates.
+
 ## Tests
 
 ```sh
@@ -153,7 +184,8 @@ python tests/smoke.py
 The smoke tests serve the repo locally and drive the editor in headless Chromium: typed diagrams, drawing, Thai labels, undo, reload persistence, share links, the right-click menu, the Thai interface, Mermaid export and every diagram type.
 
 ```sh
-node worker/test.mjs        # accounts API: sign-in, projects, short links, API keys, MCP account tools
+node worker/test.mjs        # accounts API: sign-in, projects, short links, API keys, MCP account tools; the default AI
+python tests/chat_e2e.py    # the AI chat panel, with both AIs faked
 python tests/cloud_e2e.py   # the same in a browser: tests/worker-server.mjs stands in for Cloudflare and Google
 node mcp/test.mjs           # MCP server (stdio, Worker, .mcpb)
 ```

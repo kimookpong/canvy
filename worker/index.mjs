@@ -3,6 +3,8 @@
 // With a Canvy API key (Authorization: Bearer cvy_…) the MCP server also offers save_diagram and list_my_diagrams.
 import { handleMessage, SERVER_INFO, TOOLS, APP_URL, ACCOUNT_TOOLS, ACCOUNT_TOOL_NAMES, callAccountTool, addShortLink } from '../mcp/core.mjs';
 import { handleCloud, whoIs, createProject, updateProject, listProjects } from './cloud.mjs';
+import { handleAi } from './ai.mjs';
+export { AiQuota } from './ai.mjs';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -140,6 +142,7 @@ export default {
   async fetch(request, env = {}) {
     const url = new URL(request.url);
     const cloud = await handleCloud(request, env, url); if (cloud) return cloud;
+    const ai = await handleAi(request, env, url); if (ai) return ai;
     if (url.pathname === '/api/readme' || url.pathname === '/api/readme-diagram') {
       if (request.method !== 'PUT') return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'PUT' } });
       return url.pathname === '/api/readme' ? putReadme(request, env, url) : putReadmeDiagram(request, env, url);

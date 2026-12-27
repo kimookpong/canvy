@@ -34,3 +34,20 @@ export function fakeGoogle(clientId, accounts = {}) {
   };
   return () => { globalThis.fetch = real; };
 }
+
+// A Durable Object namespace with in-memory storage. Storage answers a little late, so counting bugs show up.
+export function memDO(Class) {
+  const objs = new Map(), wait = () => new Promise(r => setTimeout(r, 1));
+  const storage = () => { const m = new Map(); let alarm = null; return { _map: m,
+    async get(k) { await wait(); return m.get(k); }, async put(k, v) { await wait(); m.set(k, v); }, async delete(ks) { for (const k of [].concat(ks)) m.delete(k); },
+    async list({ prefix = '' } = {}) { return new Map([...m].filter(([k]) => k.startsWith(prefix))); }, async getAlarm() { return alarm; }, async setAlarm(t) { alarm = t; } }; };
+  return { _objs: objs, idFromName: n => n, get(id) { if (!objs.has(id)) { const st = storage(); objs.set(id, Object.assign(new Class({ storage: st }), { _storage: st })); } const o = objs.get(id); return { fetch: (u, init) => o.fetch(new Request(u, init)) }; } };
+}
+// Server-sent events the way an OpenAI-compatible API streams a reply.
+export const sse = (text, size = 7) => { const parts = [...text].reduce((a, c, i) => { if (i % size === 0) a.push(''); a[a.length - 1] += c; return a; }, []); return parts.map(p => 'data: ' + JSON.stringify({ choices: [{ delta: { content: p } }] }) + '\n\n').join('') + 'data: [DONE]\n\n'; };
+// Replaces globalThis.fetch for one API; answer(body, request) returns a Response.
+export function fakeModel(base, answer) {
+  const real = globalThis.fetch;
+  globalThis.fetch = async (input, init) => { const u = typeof input === 'string' ? input : input.url; return u.startsWith(base) ? answer(JSON.parse(init.body), { url: u, headers: init.headers }) : real(input, init); };
+  return () => { globalThis.fetch = real; };
+}

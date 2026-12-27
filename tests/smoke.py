@@ -221,6 +221,23 @@ with sync_playwright() as p:
     check('command link builds a sequence diagram', pg.evaluate("doc.name.startsWith('Seq')&&els.some(e=>e.type==='person')&&els.filter(e=>e.type==='arrow'&&e.label).length===2"))
     check('new types show in Templates', pg.evaluate("TEMPLATES.some(t=>t.name==='Mind map')&&TEMPLATES.some(t=>t.name==='Gantt chart')"))
     check('UML arrow ends draw', all(pg.evaluate(f"(()=>{{openDoc(newDoc('x'));applyCommand('A -> B');const a=els.find(e=>e.type==='arrow');a.ends='{k}';return renderArrow(a).includes('Z\"')}})()") for k in ('tri','dia','odia')))
+    # ---- links and files cannot run code through element ids ----
+    evil = '"><img src=x onerror="window.__xss=1">'
+    bad = pg.evaluate("""async id=>{openDoc(newDoc('Evil'));const base={fill:'blue',stroke:'ink',sw:2,fs:'m',seed:1};
+      setEls([{...base,id,type:'rect',x:0,y:0,w:120,h:60,label:'Bad',hatch:true},{...base,id:'ok_1-a',type:'rect',x:300,y:0,w:120,h:60,label:'Good'},{...base,id:'ar1',type:'arrow',points:[[120,30],[300,30]],start:id,end:'ok_1-a',label:'',ends:'end'}]);
+      const c=await packDoc();openDoc(newDoc('Clean'));return c}""", evil)
+    XSS = "window.__xss===1||!!document.querySelector('#world img')"
+    for name, q in (('edit', ''), ('view-only', '?view=1'), ('embed', '?embed=1')):
+        xp = ctx.new_page(); xp.goto(BASE + '/app/' + q + '#d=' + bad); xp.wait_for_function("typeof doc!=='undefined'&&doc&&els.length===3"); xp.wait_for_timeout(300)
+        check(f'unsafe id in a share link runs nothing ({name})', not xp.evaluate(XSS))
+        if not q: check('unsafe id is replaced, safe ids and arrow ends are kept', xp.evaluate("(()=>{const[a,b,r]=els;return /^[A-Za-z0-9_-]+$/.test(a.id)&&b.id==='ok_1-a'&&r.start===a.id&&r.end===b.id})()"))
+        xp.close()
+    xp = ctx.new_page(); xp.goto(BASE + '/app/'); xp.wait_for_function("typeof doc!=='undefined'&&doc&&STORE.ok")
+    xp.evaluate("c=>fillFrom({code:c},newDoc('Short'),false)", bad); xp.wait_for_timeout(300)
+    check('unsafe id in a short link runs nothing', xp.evaluate("els.length===3") and not xp.evaluate(XSS))
+    xp.evaluate("""id=>{openDoc(newDoc('Raw'));setEls([{id,type:'rect',x:0,y:0,w:120,h:60,label:'Raw',hatch:true,fill:'blue',stroke:'ink',sw:2,fs:'m',seed:1}]);render()}""", evil); xp.wait_for_timeout(300)
+    check('drawing escapes ids that skipped the clean-up', xp.evaluate("document.querySelector('#world g[data-id]').dataset.id===els[0].id") and not xp.evaluate(XSS))
+    xp.close()
     check('no page errors', not errors)
     if errors: print('\n'.join(errors))
     b.close()

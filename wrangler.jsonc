@@ -11,5 +11,18 @@
   // link-preview pictures (/s/<id>), shared diagrams, README images (/r/<slot>),
   // and accounts: sessions, saved diagrams (/p/<id>) and API keys (worker/cloud.mjs).
   // Google sign-in needs two secrets: wrangler secret put GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET
-  "kv_namespaces": [{ "binding": "PREVIEWS", "id": "ee2f3a6dc0f643a8b6fb3e678fbe3566" }]
+  "kv_namespaces": [{ "binding": "PREVIEWS", "id": "ee2f3a6dc0f643a8b6fb3e678fbe3566" }],
+  // The default AI in the chat panel (worker/ai.mjs). It stays off until AI_ENABLED is "1" AND the key is set:
+  //   wrangler secret put TYPHOON_API_KEY
+  // Typhoon's terms need their written permission before other people use the service through our account.
+  "vars": {
+    "AI_ENABLED": "1",
+    "AI_BASE_URL": "https://api.opentyphoon.ai/v1",
+    "AI_MODEL": "typhoon-v2.5-30b-a3b-instruct",
+    "AI_DAILY_ANON": "20",
+    "AI_DAILY_USER": "100"
+  },
+  // counts questions per person per day
+  "durable_objects": { "bindings": [{ "name": "AI_QUOTA", "class_name": "AiQuota" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AiQuota"] }]
 }
