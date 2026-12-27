@@ -14,10 +14,12 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const DIR = dirname(fileURLToPath(import.meta.url)), OUT = join(DIR, 'out'), AUDIO = join(OUT, 'audio');
-const script = JSON.parse(readFileSync(join(DIR, 'script.th.json'), 'utf8'));
+const DIR = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2), opt = {};
 for (let i = 0; i < args.length; i++) if (args[i].startsWith('--')) opt[args[i].slice(2)] = args[i + 1] && !args[i + 1].startsWith('--') ? args[++i] : true;
+// --script promo/script.th.json: another film's lines; its audio goes to promo/out/
+const SCRIPT = join(DIR, typeof opt.script === 'string' ? opt.script : 'script.th.json'), OUT = join(dirname(SCRIPT), 'out'), AUDIO = join(OUT, 'audio');
+const script = JSON.parse(readFileSync(SCRIPT, 'utf8'));
 
 function apiKey() {
   let k = process.env.OPENROUTER_API_KEY || '';
