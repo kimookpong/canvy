@@ -3068,7 +3068,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
     reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'){if(navigator.serviceWorker.controller)ask(w);else toast('Ready to work offline')}})});
     setInterval(()=>reg.update().catch(()=>{}),30*60*1000);
   }).catch(()=>{});
-  let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(doc)save(true);STORE.flush().then(()=>location.reload())});
+  // reload only for an update: on a first visit the worker takes over a page that is already the newest
+  let reloaded=false,had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(reloaded)return;reloaded=true;if(doc)save(true);STORE.flush().then(()=>location.reload())});
 }
 boot();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ensureFonts);
