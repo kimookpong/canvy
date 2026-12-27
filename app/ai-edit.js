@@ -16,9 +16,10 @@ function editResult(code, refs, key) {
 }
 function editRun(code, refs, key) {
   const fresh = new Map(), LR = editDir() === 'LR'; let bad = 0, locked = 0; // fresh: name in the commands -> new shape, not on the canvas until it has a place
-  const clean = s => s.trim().replace(/^["'“”‘’`](.*)["'“”‘’`]$/, '$1').replace(/\\n/g, '\n').slice(0, 300);
+  const clean = s => s.trim().replace(/\s*\((?:none|blue|green|purple|peach|yellow|locked|in frame \[\d+\]|, )+\)$/, '').replace(/^["'“”‘’`](.*)["'“”‘’`]$/, '$1').replace(/\\n/g, '\n').slice(0, 300);
   const idOf = t => key + '_' + t.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24), hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 99991;
-  const find = t => { t = t.replace(/^[[(#]+|[\])]+$/g, ''); const f = fresh.get(t.toLowerCase()); if (f) return f; return /^\d+$/.test(t) ? byId(refs[t - 1]) : byId(idOf(t)); };
+  // a number or a made-up name; models often copy the label after it: "[2] Cart"
+  const find = t => { t = t.trim().split(/\s+/)[0].replace(/^[[(#]+|[\])]+$/g, ''); const f = fresh.get(t.toLowerCase()); if (f) return f; return /^\d+$/.test(t) ? byId(refs[t - 1]) : byId(idOf(t)); };
   const free = e => { if (e && e.locked) { locked++; return false; } return true; };
   const kindOf = t => { t = t.trim().toLowerCase(); return Object.hasOwn(PREFIX, t) ? PREFIX[t] : KINDS.some(k => k[0] === t) ? [t, null] : null; };
   const lines = code.split('\n').map(l => l.trim().replace(/^[-*•]\s+|^\d+\.\s+/, '')).filter(l => l && !/^(#|\/\/)/.test(l));
@@ -41,7 +42,7 @@ function editRun(code, refs, key) {
     if (!c || c[0] === 'add') continue; const [verb, rest] = c;
     if (verb === 'tidy') { const d = /down|TB|vertical/i.test(rest) ? 'TB' : /right|LR|horizontal/i.test(rest) ? 'LR' : null; c.tidy = d || (LR ? 'LR' : 'TB'); continue; }
     if (verb === 'delete' || verb === 'remove') {
-      for (const t of rest.split(/[\s,]+/).filter(Boolean)) { const e = find(t); if (!e) { if (!/^\[?#?\d+\]?$/.test(t)) bad++; continue; } if (free(e)) setEls(els.filter(x => x !== e && !(x.type === 'arrow' && !SHAPES_KEEP(e) && (x.start === e.id || x.end === e.id)))); }
+      for (const t of rest.split(/^[\d\s,#[\]]+$/.test(rest) ? /[\s,]+/ : ',').map(x => x.trim().split(/\s+/)[0]).filter(Boolean)) { const e = find(t); if (!e) { if (!/^\[?#?\d+\]?$/.test(t)) bad++; continue; } if (free(e)) setEls(els.filter(x => x !== e && !(x.type === 'arrow' && !SHAPES_KEEP(e) && (x.start === e.id || x.end === e.id)))); }
       continue;
     }
     if (verb === 'insert') { // a new shape in the middle of an arrow
@@ -50,12 +51,12 @@ function editRun(code, refs, key) {
       const to = byId(a.end); if (!byId(a.start) || !to) { bad++; continue; } a.end = n.id; delete a.bend; join(n, to, '', a.ends === 'none' ? '--' : '->'); continue;
     }
     if (verb === 'connect') {
-      const label = rest.match(/^([^:]*?)\s*:\s*(.+)$/), path = (label ? label[1] : rest).split(/\s*(-\(.+?\)->|<-+>|-+>|→|=>|\.\.+>|--+)\s*/); let ok = path.length > 2;
+      const label = rest.match(/^([^:]*?)\s*:\s*(.*)$/), path = (label ? label[1] : rest).split(/\s*(-\(.+?\)->|<-+>|-+>|→|=>|\.\.+>|--+)\s*/); let ok = path.length > 2;
       for (let i = 0; ok && i + 2 < path.length; i += 2) { const a = find(path[i]), b = find(path[i + 2]), op = path[i + 1], own = op.match(/^-\((.+)\)->$/);
         if (!a || !b || a.type === 'arrow' || b.type === 'arrow') { ok = false; break; } join(a, b, own ? clean(own[1]) : label ? clean(label[2]) : '', /^<-/.test(op) ? '<->' : /^\.\./.test(op) ? '..>' : /^--+$/.test(op) ? '--' : '->'); }
       if (!ok) bad++; continue;
     }
-    const m = rest.match(/^(\S+?)\s*(?::|=|\s(?:to|as)\s|->|→|\s)\s*(.*)$/i), e = m && find(m[1]); if (!e) { bad++; continue; } if (!free(e)) continue;
+    const m = rest.match(/^(\[\d+\])\s+[^:]+:\s*(.+)$/) || rest.match(/^(\S+?)\s*(?::|=|\s(?:to|as)\s|->|→|\s)\s*(.*)$/i), e = m && find(m[1]); if (!e) { bad++; continue; } if (!free(e)) continue;
     let v = clean(m[2]);
     if (verb === 'rename' || verb === 'label') {
       if (e.type === 'table' || e.type === 'image' || e.type === 'draw') { bad++; continue; }

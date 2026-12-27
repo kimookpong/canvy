@@ -139,6 +139,7 @@ check('anon: stored with an expiry, key kept only as a hash', env.PREVIEWS._map.
   check('ai: streams the reply', r1.status === 200 && /event-stream/.test(r1.headers.get('Content-Type')) && t1.includes('[DONE]') && r1.headers.get('X-Canvy-Left') === '2');
   const b1 = asked[0].body;
   check('ai: model, length and instructions are ours, not the caller\'s', b1.model === 'typhoon-v2.5-30b-a3b-instruct' && b1.max_tokens === 2048 && b1.messages[0].role === 'system' && b1.messages[0].content.includes('- box: Cart') && b1.messages.length === 2);
+  check('ai: a Thai question asks for a Thai answer', /Write the whole reply in Thai/.test(b1.messages[0].content));
   check('ai: the key goes to the model and never back', asked[0].req.headers.Authorization === 'Bearer tk-secret' && !t1.includes('tk-secret') && !JSON.stringify([...r1.headers]).includes('tk-secret'));
 
   const n0 = asked.length, bad = await Promise.all([{ messages: [{ role: 'system', content: 'x' }, { role: 'user', content: 'x' }] }, { messages: [] }, { messages: [{ role: 'assistant', content: 'x' }] }, { messages: [{ role: 'user', content: 'x'.repeat(9000) }] }, 'null', '{'].map(b => ask(e1, b)));

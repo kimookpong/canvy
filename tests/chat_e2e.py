@@ -145,6 +145,12 @@ try:
         check('edit: delete a middle step and join its neighbours', edit('A -> B -> C', 'delete 2\nconnect 1 -> 3', "!L('B')&&P==='A>C'"))
         check('edit: change kind and colour, keep the centre', edit('A -> B -> C', 'shape 2: decision\ncolor 2: purple', "L('B').type==='diamond'&&L('B').fill==='lilac'&&Math.abs(center(L('B'))[0]-center(els[1])[0])<1"))
         check('edit: loosely written commands still work', edit('A -> B', '- rename [1] to "Start here"\nconnect 2 -(back)-> 1\nadd new1: {OK?}\nconnect 2 -> new1', "!!L('Start here')&&P==='B>OK?,B>Start here,Start here>B'&&L('OK?').type==='diamond'&&r.bad===0"))
+        # written this way by the real model
+        L5 = 'start:ยื่นใบลา -> หัวหน้าตรวจ -> {อนุมัติ?}'
+        check('edit: an empty label after a colon still connects', edit(L5, 'delete 2\nconnect 1 -> 3: ', "P==='ยื่นใบลา>อนุมัติ?'&&r.bad===0"))
+        check('edit: a label copied after the number is ignored', edit(L5, 'add new1: decision: วันลาพอไหม\ninsert new1 on 4\nconnect new1 -> [2] หัวหน้าตรวจ : ใช่\nrename [3] อนุมัติ?: ผ่านไหม', "r.bad===0&&!!L('ผ่านไหม')&&r.els.find(a=>a.type==='arrow'&&a.label==='ใช่').end===L('หัวหน้าตรวจ').id"))
+        check('edit: delete by number and name', edit(L5, 'delete [2] หัวหน้าตรวจ, [1] ยื่นใบลา', "r.els.length===1&&r.bad===0"))
+        check('edit: a colour note is not part of the label', edit(L5, 'add new1: box: แจ้งหัวหน้า (purple)\nadd new2: box: ส่งเอกสาร (ฉบับจริง)', "!!L('แจ้งหัวหน้า')&&!!L('ส่งเอกสาร (ฉบับจริง)')"))
         check('edit: locked shapes are left alone', edit('A -> B', 'rename 1: X\ndelete 1', "!!L('A')&&r.locked===2", '()=>{els[0].locked=true}'))
         check('edit: tidy down turns the drawing', edit('A -> B -> C', 'tidy down', "L('C').y>L('B').y&&L('B').y>L('A').y&&Math.abs(center(L('A'))[0]-center(L('C'))[0])<2&&props.dir==='LR'"))
         check('edit: a label is text, never HTML, and odd names are harmless', edit('A -> B', 'rename 1: <img src=x onerror=alert(1)>\nshape 2: constructor\ncolor 2: __proto__', "r.els[0].label.includes('<img')&&r.bad===2&&!preview(r.els).querySelector('img')"))

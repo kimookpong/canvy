@@ -137,7 +137,7 @@ async function readReply(r, onText) {
   for (;;) { const { done, value } = await rd.read(); buf += done ? dec.decode() : dec.decode(value, { stream: true }); const ls = buf.split(/\r?\n/); buf = done ? '' : ls.pop(); const n = text.length; ls.forEach(line); if (text.length !== n && onText) onText(clean()); if (done) break; }
   return { text: clean(), cut };
 }
-let aiPrompt = null; const loadPrompt = () => aiPrompt || (aiPrompt = import('./ai-prompt.js?v=1').catch(e => { aiPrompt = null; throw e; }));
+let aiPrompt = null; const loadPrompt = () => aiPrompt || (aiPrompt = import('./ai-prompt.js?v=2').catch(e => { aiPrompt = null; throw e; }));
 
 async function chatSend(text) {
   text = String(text || '').trim(); const mode = aiMode(); if (!text || CHAT.run || !mode || !doc) return;
