@@ -221,6 +221,21 @@ with sync_playwright() as p:
     check('command link builds a sequence diagram', pg.evaluate("doc.name.startsWith('Seq')&&els.some(e=>e.type==='person')&&els.filter(e=>e.type==='arrow'&&e.label).length===2"))
     check('new types show in Templates', pg.evaluate("TEMPLATES.some(t=>t.name==='Mind map')&&TEMPLATES.some(t=>t.name==='Gantt chart')"))
     check('UML arrow ends draw', all(pg.evaluate(f"(()=>{{openDoc(newDoc('x'));applyCommand('A -> B');const a=els.find(e=>e.type==='arrow');a.ends='{k}';return renderArrow(a).includes('Z\"')}})()") for k in ('tri','dia','odia')))
+    # ---- arrows and the name under a person or icon ----
+    pg.evaluate("""()=>{window.nameCase=(type,dx,dy,opt={})=>{openDoc(newDoc('Name'));const base={fill:'none',stroke:'ink',sw:2,fs:'m',seed:1};
+      setEls([{...base,id:'p',type,icon:'server',x:0,y:0,w:60,h:98,label:opt.label??'ลูกค้าประจำ'},{...base,id:'b',type:'rect',x:dx-30,y:dy,w:120,h:64,label:'B'},
+        {...base,id:'a',type:'arrow',points:[[0,0],[1,1]],start:opt.into?'b':'p',end:opt.into?'p':'b',label:'',ends:'end',...(opt.arrow||{})}]);
+      const p=byId('p'),b=byId('b'),g=arrowGeom(byId('a')),m=measure(p.label||'',FS.m),L=30-m.w/2,R=30+m.w/2,T=p.y+p.h+6,B=T+m.h;let cross=false;
+      for(let i=1;i<g.poly.length;i++)for(let k=0;k<=100;k++){const x=g.poly[i-1][0]+(g.poly[i][0]-g.poly[i-1][0])*k/100,y=g.poly[i-1][1]+(g.poly[i][1]-g.poly[i-1][1])*k/100;if(p.label&&x>L&&x<R&&y>T&&y<B)cross=true}
+      return{cross,down:g.p2[1]>g.p1[1],p1:g.p1,p2:g.p2,bottom:B}}}""")
+    for kind in ('person', 'icon'):
+        check(f'arrow down from the {kind} starts below its name', pg.evaluate("k=>{const r=nameCase(k,0,260);return !r.cross&&r.p1[1]>=r.bottom&&r.down}", kind))
+    check('arrow up into a person stops below the name', pg.evaluate("(()=>{const r=nameCase('person',0,260,{into:true});return !r.cross&&r.p2[1]>=r.bottom&&!r.down})()"))
+    check('slanted arrows go round the name too', pg.evaluate("[-320,-200,-120,-60,60,120,200,320].every(dx=>!nameCase('person',dx,260).cross)"))
+    check('elbow and bent arrows clear the name', pg.evaluate("!nameCase('person',160,260,{arrow:{route:'elbow'}}).cross&&!nameCase('person',0,300,{arrow:{bend:[60,210]}}).cross"))
+    check('sideways and upward arrows still meet the figure itself', pg.evaluate("(()=>{const s=nameCase('person',300,17),u=nameCase('person',0,-200);return Math.abs(s.p1[0]-67)<1&&Math.abs(u.p1[1]+7)<1})()"))
+    check('a person without a name keeps the arrow at the feet', pg.evaluate("Math.abs(nameCase('person',0,260,{label:''}).p1[1]-105)<1"))
+    check('no room under the name: the arrow never points backwards', pg.evaluate("[130,140,150,160,170].every(y=>nameCase('person',0,y).down)"))
     # ---- links and files cannot run code through element ids ----
     evil = '"><img src=x onerror="window.__xss=1">'
     bad = pg.evaluate("""async id=>{openDoc(newDoc('Evil'));const base={fill:'blue',stroke:'ink',sw:2,fs:'m',seed:1};

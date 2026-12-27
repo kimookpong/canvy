@@ -986,17 +986,21 @@ function baseBox(el){
 const rectOf=el=>({x:el.x,y:el.y,w:el.w,h:el.h});
 function unionBox(list){if(!list.length)return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const e of list){const b=bbox(e);x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h)}return{x:x0,y:y0,w:x1-x0,h:y1-y0}}
 const center=el=>[el.x+el.w/2,el.y+el.h/2];
-function edgePoint(el,to){const r=rotOf(el);if(r){const c=center(el);return rotPt(edgePointRaw(el,rotPt(to,c,-r)),c,r)}return edgePointRaw(el,to)}
-function edgePointRaw(el,to){
+// people and icons carry their name underneath: an arrow leaving downwards starts below the name, not across it (bare: ignore the name)
+function nameBox(el){if(!LABEL_BELOW.has(el.type)||!el.label)return null;const m=measure(el.label,FS[el.fs||'m'],el.bold);return{y:el.y+el.h+6,w:m.w,h:m.h}}
+function edgePoint(el,to,bare){const r=rotOf(el);if(r){const c=center(el);return rotPt(edgePointRaw(el,rotPt(to,c,-r),bare),c,r)}return edgePointRaw(el,to,bare)}
+function edgePointRaw(el,to,bare){
   const [cx,cy]=center(el),dx=to[0]-cx,dy=to[1]-cy;if(!dx&&!dy)return[cx,cy];
   const g=7,hw=el.w/2+g,hh=el.h/2+g;let t;
   if(el.type==='ellipse'||el.type==='cloud')t=1/Math.sqrt((dx/hw)**2+(dy/hh)**2);
   else if(el.type==='diamond')t=1/(Math.abs(dx)/hw+Math.abs(dy)/hh);
   else t=1/Math.max(Math.abs(dx)/hw,Math.abs(dy)/hh);
+  const n=!bare&&dy>0&&nameBox(el);
+  if(n){const side=dx?(n.w/2+g)/Math.abs(dx):Infinity;if((n.y-cy)/dy<=side)t=Math.max(t,Math.min((n.y+n.h+g-cy)/dy,side))}
   t=Math.min(t,1);return[cx+dx*t,cy+dy*t];
 }
-function sidePoint(el,to,horiz){const r=rotOf(el);if(r){const c=center(el);return rotPt(sidePointRaw(el,rotPt(to,c,-r),horiz),c,r)}return sidePointRaw(el,to,horiz)}
-function sidePointRaw(el,to,horiz){const[cx,cy]=center(el),g=7;return horiz?[to[0]>=cx?el.x+el.w+g:el.x-g,cy]:[cx,to[1]>=cy?el.y+el.h+g:el.y-g]}
+function sidePoint(el,to,horiz,bare){const r=rotOf(el);if(r){const c=center(el);return rotPt(sidePointRaw(el,rotPt(to,c,-r),horiz,bare),c,r)}return sidePointRaw(el,to,horiz,bare)}
+function sidePointRaw(el,to,horiz,bare){const[cx,cy]=center(el),g=7,n=!bare&&nameBox(el);return horiz?[to[0]>=cx?el.x+el.w+g:el.x-g,cy]:[cx,to[1]>=cy?(n?n.y+n.h:el.y+el.h)+g:el.y-g]}
 // arrow geometry: straight (gently bowed when drawn), elbow, or self-loop
 function arrowGeom(a){
   const s=a.start&&byId(a.start),e=a.end&&byId(a.end);
@@ -1005,9 +1009,12 @@ function arrowGeom(a){
     return{kind:'loop',p1,p2,c1,c2,poly,mid:poly[8],endDir:[-1,0],startDir:[0,1]}}
   let p1=a.points[0],p2=a.points[1];
   const c1=s?center(s):p1,c2=e?center(e):p2;
+  // both ends at once; when clearing a name would leave no room for the arrow, it may cross the name instead of pointing backwards
+  const attach=at=>{const go=bare=>[s?at(s,c2,bare):p1,e?at(e,c1,bare):p2],q=go(false),dx=c2[0]-c1[0],dy=c2[1]-c1[1];
+    return((q[1][0]-q[0][0])*dx+(q[1][1]-q[0][1])*dy)/(Math.hypot(dx,dy)||1)<14?go(true):q};
   if(a.route==='elbow'){
     const horiz=Math.abs(c2[0]-c1[0])>=Math.abs(c2[1]-c1[1]);
-    if(s)p1=sidePoint(s,c2,horiz);if(e)p2=sidePoint(e,c1,horiz);
+    [p1,p2]=attach((el,to,bare)=>sidePoint(el,to,horiz,bare));
     let poly;
     if(horiz){const mx=(p1[0]+p2[0])/2;poly=[p1,[mx,p1[1]],[mx,p2[1]],p2]}else{const my=(p1[1]+p2[1])/2;poly=[p1,[p1[0],my],[p2[0],my],p2]}
     const dir=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;return[dx/L,dy/L]};
@@ -1018,7 +1025,7 @@ function arrowGeom(a){
   if(a.bend){const B=a.bend;if(s)p1=edgePoint(s,B);if(e)p2=edgePoint(e,B);const C=[2*B[0]-(p1[0]+p2[0])/2,2*B[1]-(p1[1]+p2[1])/2],poly=[];
     for(let i=0;i<=20;i++){const t=i/20,u=1-t;poly.push([u*u*p1[0]+2*u*t*C[0]+t*t*p2[0],u*u*p1[1]+2*u*t*C[1]+t*t*p2[1]])}
     const nz=(x,y)=>{const L=Math.hypot(x,y)||1;return[x/L,y/L]};return{kind:'curve',p1,p2,c:C,poly,mid:B,endDir:nz(p2[0]-C[0],p2[1]-C[1]),startDir:nz(p1[0]-C[0],p1[1]-C[1])}}
-  if(s)p1=edgePoint(s,c2);if(e)p2=edgePoint(e,c1);
+  [p1,p2]=attach(edgePoint);
   const L=Math.hypot(p2[0]-p1[0],p2[1]-p1[1])||1,d=[(p2[0]-p1[0])/L,(p2[1]-p1[1])/L];
   return{kind:'line',p1,p2,poly:[p1,p2],mid:[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2],endDir:d,startDir:[-d[0],-d[1]]};
 }
